@@ -1,0 +1,339 @@
+# KinderRead architecture and health check
+
+This document describes how KinderRead is built and how it keeps a child's data safe.
+It is also a **health check**: every diagram and rule below states something that must be
+true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
+If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
+
+Last verified against `main`: 2026-12-12 (commit `d78b456`).
+
+---
+
+## 1. System context
+
+KinderRead is a single offline Android app. It has no server, no accounts and no network access.
+The only things it talks to are parts of the phone itself.
+
+```mermaid
+flowchart LR
+    child([Child]) -- taps, swipes, traces --> app
+    parent([Parent]) -- installs APK, installs English voice --> phone
+
+    subgraph phone [Android phone]
+        app[KinderRead app<br/>app.kinderread]
+        tts[System text-to-speech engine<br/>e.g. Google Speech Services]
+        prefs[(SharedPreferences<br/>rescue_progress.xml<br/>private to the app)]
+        settings[System TTS settings screen]
+    end
+
+    app -- "speak(text) / playEarcon(clip)" --> tts
+    app -- "best stars per mission id" --> prefs
+    app -. "only if no English voice:<br/>ACTION_INSTALL_TTS_DATA" .-> settings
+
+    internet((Internet)):::offline
+    app x--x internet
+    classDef offline stroke-dasharray: 5 5,color:#999
+```
+
+There is deliberately **no** arrow to the internet. The app does not declare the
+`INTERNET` permission, so Android will not let it open a network connection.
+
+---
+
+## 2. Code structure
+
+Kotlin + Jetpack Compose, one activity, one ViewModel, no dependency-injection framework.
+`minSdk 24`, `targetSdk 36`. Dependencies are AndroidX core, activity, lifecycle and Compose only
+(`gradle/libs.versions.toml`); there are no analytics, ads, crash-reporting or network libraries.
+
+```mermaid
+flowchart TB
+    subgraph ui [ui/ : Jetpack Compose screens]
+        App[App.kt<br/>screen switch + Back]
+        Home[HomeScreen<br/>Rescue HQ]
+        Reader[ReaderScreen + WordCard<br/>Practice decks]
+        Mission[MissionScreens<br/>briefing, match, complete]
+        Build[BuildScreen<br/>fix-it tiles]
+        Trace[TraceScreen<br/>letter tracing]
+        House[PupHouseScreen]
+    end
+
+    VM[ReaderViewModel<br/>screen state, runs, stars]
+
+    subgraph game [game/ : pure game logic]
+        Missions[Missions<br/>15 missions]
+        MissionRun[MissionRun]
+        BuildRun[BuildRun]
+        TraceRun[TraceRun + TraceGrader]
+        PupHouse[PupHouse<br/>crew + treats]
+        Store[ProgressStore]
+    end
+
+    subgraph data [data/ : pure content]
+        Decks[Decks<br/>7 decks]
+        Factory[CardFactory]
+        Phonics[Phonics<br/>sound table]
+        Card[ReadingCard / Part / Deck]
+    end
+
+    subgraph speech [speech/]
+        Speaker[Speaker<br/>wraps TextToSpeech]
+        Clips[PhonicsClips<br/>32 res/raw .ogg]
+    end
+
+    Main[MainActivity] --> App
+    App --> Home & Reader & Mission & Build & Trace & House
+    ui --> VM
+    VM --> Missions & MissionRun & BuildRun & TraceRun & Store
+    House --> PupHouse
+    Missions --> Decks
+    Decks --> Factory --> Phonics
+    VM --> Speaker --> Clips
+    Store --> Prefs[(SharedPreferences)]
+```
+
+| Layer | Rule | Why |
+|-------|------|-----|
+| `data/`, `game/` (except `ProgressStore`) | Plain Kotlin, no Android imports | Unit-testable on the JVM without a phone |
+| `ReaderViewModel` | The only place that holds screen state and talks to `Speaker` and `ProgressStore` | Survives rotation; one source of truth |
+| `ui/` | Draws state and forwards taps; no game rules | Rules stay testable |
+| `speech/Speaker` | The only user of `TextToSpeech` | Interrupted speech can't light up the wrong letter (generation counter) |
+
+---
+
+## 3. Screen flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> Home: app opens
+    Home --> Practice: Practice words
+    Home --> PupHouse: Visit the pup house
+    Home --> Briefing: tap a mission (story is read aloud)
+    Briefing --> Playing: Start (MATCH)
+    Briefing --> Building: Start (BUILD)
+    Briefing --> Tracing: Start (TRACE)
+    Playing --> Complete: 5 words done
+    Building --> Complete: 5 words built
+    Tracing --> Complete: 5 letters traced
+    Complete --> Briefing: Play again
+    Complete --> Home
+    Practice --> Home: Back
+    PupHouse --> Home: Back
+    Briefing --> Home: Back
+    Playing --> Home: Back (run discarded)
+    Building --> Home: Back (run discarded)
+    Tracing --> Home: Back (run discarded)
+```
+
+The system Back gesture always returns to Rescue HQ (`ui/App.kt`). Leaving mid-mission throws
+the run away and saves nothing. Speech stops whenever the app goes to the background
+(`MainActivity.onStop`).
+
+---
+
+## 4. Key workflows
+
+### 4.1 Speaking a card (Practice)
+
+```mermaid
+sequenceDiagram
+    actor Child
+    participant Card as WordCard (UI)
+    participant VM as ReaderViewModel
+    participant S as Speaker
+    participant TTS as System TTS engine
+
+    Child->>Card: tap "Sound it out"
+    Card->>VM: soundOut(card)
+    VM->>S: soundOut(card)
+    S->>S: new generation id, build steps<br/>(part, pause, part, pause, ..., whole word)
+    loop each letter group
+        S->>TTS: playEarcon("[phonics_c]") if a clip exists<br/>else speak("kuh")
+        TTS-->>S: onStart(id) -> highlight that letter
+    end
+    S->>TTS: speak("cat")
+    TTS-->>S: onDone(last id) -> clear highlight
+```
+
+Letter sounds come from 32 recorded clips (`res/raw/phonics_*.ogg`) registered as TTS earcons,
+because a TTS voice says letter *names* ("em") instead of *sounds* ("mmm"). Whole words and
+sentences use the TTS voice. Sliding a finger along a sentence queues each word without
+cutting the previous one off (`Speaker.followPart`).
+
+### 4.2 Playing a mission and saving a badge
+
+```mermaid
+sequenceDiagram
+    actor Child
+    participant UI as Mission screen
+    participant VM as ReaderViewModel
+    participant Run as MissionRun / BuildRun / TraceRun
+    participant Store as ProgressStore
+    participant P as SharedPreferences
+
+    Child->>UI: tap picture / tile / finish tracing
+    UI->>VM: pick() / tapTile() / traceDone(accuracy)
+    VM->>Run: isCorrect / fits / complete
+    alt wrong
+        Run-->>VM: mistakes + 1 (once per wrong choice)
+        VM-->>Child: "Try again!"
+    else right
+        VM-->>Child: cheer, then next word
+    end
+    Note over VM,Run: after 5 rounds the run is finished
+    VM->>Store: record(missionId, stars)
+    Store->>P: putInt("stars_<missionId>", max(old, new))
+    VM-->>Child: Complete screen, badge, stars
+```
+
+Stars: match and fix-it missions give 3 stars for no slips, 2 for one or two, 1 otherwise
+(`starsFor`). Tracing gives 3 stars at average neatness >= 0.92, 2 at >= 0.85, else 1.
+
+### 4.3 Letter tracing grading (on the phone, nothing stored)
+
+```mermaid
+flowchart LR
+    A[Finger strokes<br/>screen points] --> B[Scale to 60x80 grid]
+    B --> C[Resample + stamp finger reach]
+    L[Letter drawn to a<br/>glyph mask] --> D
+    C --> D{Coverage >= 0.7<br/>and on-letter >= 0.8?}
+    D -- yes --> E["traceDone(accuracy)"]
+    D -- no --> F[Keep tracing]
+```
+
+Finger strokes live only in memory for the current letter and are discarded afterwards.
+
+---
+
+## 5. Security and privacy
+
+KinderRead is for young children, so it follows a "collect nothing, send nothing" design.
+This also keeps it simple to meet COPPA, GDPR-K and the Google Play Families policy later.
+
+### 5.1 Data inventory
+
+| Data | Where | Leaves the phone? | Personal? |
+|------|-------|-------------------|-----------|
+| Best stars per mission (`stars_<missionId>` ints) | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
+| Current screen, deck, mission run | ViewModel memory | No | No |
+| Finger strokes while tracing | Compose memory, current letter only | No | No |
+| Text sent to speech | Fixed app content (words, stories, cheers) | Handed to the system TTS engine on the phone | No: the child never types or records anything |
+
+The app never asks for the child's name, never uses the microphone or camera, and has no
+free-text input.
+
+### 5.2 Permissions workflow
+
+```mermaid
+flowchart TD
+    A[Change adds a dependency<br/>or edits AndroidManifest.xml] --> B{Does the merged manifest<br/>add a uses-permission?}
+    B -- no --> OK[OK to merge]
+    B -- yes --> C{Is it INTERNET, RECORD_AUDIO, CAMERA,<br/>location, contacts, storage, AD_ID?}
+    C -- yes --> STOP[Stop. Needs the person's explicit approval<br/>and updates to sections 1, 5 and REQUIREMENTS.md]
+    C -- no --> D[Document it in 5.1/5.3, then merge]
+```
+
+Current state: **no `<uses-permission>` in `AndroidManifest.xml`.** The only manifest entry
+that reaches outside the app is a `<queries>` block for the `TTS_SERVICE` intent, which Android 11+
+needs so the app can bind to the speech engine.
+
+### 5.3 Trust boundaries
+
+```mermaid
+flowchart LR
+    subgraph sandbox [KinderRead app sandbox]
+        code[App code]
+        res[Bundled content<br/>decks, stories, emoji, .ogg clips]
+        prefs[(rescue_progress prefs)]
+    end
+    subgraph os [Android OS]
+        tts[TTS engine<br/>separate app]
+        backup[Android backup]
+        set[Settings: install voice]
+    end
+    code -->|fixed text only| tts
+    prefs -.->|allowBackup=true| backup
+    code -.->|one button, only when voice missing| set
+```
+
+| Boundary | Risk | Control |
+|----------|------|---------|
+| App -> TTS engine | Engine is a third-party app the parent chose | We send only fixed app text, never child input. Voice must be installed for offline use. |
+| App -> Settings screen | A child could wander out of the app | Only shown when no English voice is installed. No browser links, store links or purchases anywhere in the app. |
+| Prefs -> Android backup | Star counts copied to the parent's Google backup | Data is non-personal. See open item H1. |
+| Bundled audio | MBROLA us1 voice is licensed for non-commercial use only | See open item H2. |
+| Pictures | Emoji drawn by the phone's font, no bundled third-party art | Keep it that way, or use art we own. |
+
+### 5.4 Open items (known gaps)
+
+| Id | Item | Status |
+|----|------|--------|
+| H1 | `android:allowBackup="true"` lets Android back up the star counts. Harmless today (no personal data), but set `allowBackup="false"` or add `dataExtractionRules` before any personal data is stored. | Open |
+| H2 | Phonics clips are made with the MBROLA us1 voice, **non-commercial licence**. Replace with our own or licensed recordings before a Play Store or paid release. | Open, blocks release |
+| H3 | Release build has `isMinifyEnabled = false` and no signing config; only debug APKs exist. Needed before a store release. | Open, blocks release |
+| H4 | The "install voice" button opens system Settings without a parental gate. Play Families prefers a grown-up check before leaving the app. | Open |
+| H5 | `releases/KinderRead-games.apk` is a debug-signed APK committed to the repo (force-added past `.gitignore`). Fine for family testing; never ship it as a release. | Accepted |
+
+---
+
+## 6. Build, test and delivery
+
+```mermaid
+flowchart LR
+    dev[Claude edits code + docs<br/>cloud session, on a claude/ branch] --> push[Push branch to GitHub]
+    push --> pc[Person's PC pulls the branch]
+    pc --> gradle["gradlew testDebugUnitTest assembleDebug<br/>(cloud can't reach dl.google.com)"]
+    gradle -->|tests pass| apk[app-debug.apk]
+    apk --> chat[APK attached in the project chat]
+    chat --> phone[Person installs on a real phone and tests]
+    phone -->|person approves| main[Push to main]
+```
+
+Unit tests (JUnit, JVM only) live in `app/src/test`: 37 tests covering card building, decks,
+phonics clip mapping, mission rounds, fix-it rounds and trace grading.
+
+---
+
+## 7. Health check checklist
+
+Run these before merging any change. Each line should stay true; if one is intentionally
+changed, update the matching section above and `REQUIREMENTS.md` in the same commit.
+
+Commands run from the repo root (Git Bash, WSL or Linux shell).
+
+1. **No permissions.** Expected: no output. On the PC also check the built APK with
+   `aapt2 dump permissions app-debug.apk` (or Android Studio's merged manifest view).
+   ```sh
+   grep -n "uses-permission" app/src/main/AndroidManifest.xml
+   ```
+2. **No network, analytics or ads libraries.** Expected: no output.
+   ```sh
+   grep -rnE "okhttp|retrofit|ktor|firebase|analytics|crashlytics|ads" gradle/libs.versions.toml app/build.gradle.kts
+   ```
+3. **No network code.** Expected: no output.
+   ```sh
+   grep -rnE "java\.net|HttpURLConnection|URL\(|WebView" app/src/main/java
+   ```
+4. **Only star counts are stored.** Expected: only the two lines in `ProgressStore.kt`.
+   ```sh
+   grep -rnE "getSharedPreferences|putString|putInt|openFileOutput|androidx\.room|androidx\.datastore" app/src/main/java
+   ```
+5. **No child input is captured.** Expected: no output.
+   ```sh
+   grep -rnE "TextField|SpeechRecognizer|MediaRecorder|Camera" app/src/main/java
+   ```
+6. **Only our own pup crew (no Paw Patrol names).** Expected: no output.
+   ```sh
+   grep -rniE "paw patrol|chase|marshall|skye|rubble|rocky|zuma|ryder|everest" app/src
+   ```
+7. **Pure logic stays pure.** Expected: only `ProgressStore.kt`.
+   ```sh
+   grep -rlE "^import android" app/src/main/java/app/kinderread/data app/src/main/java/app/kinderread/game
+   ```
+8. **Unit tests pass** on the PC (37 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
+   ```powershell
+   .\gradlew.bat testDebugUnitTest
+   ```
+9. **Docs are current.** Every feature in the app is in `REQUIREMENTS.md`, the diagrams above
+   match the code, and the "Last verified" line at the top is updated.
+10. **Open items reviewed.** Table 5.4 still lists every known gap.
