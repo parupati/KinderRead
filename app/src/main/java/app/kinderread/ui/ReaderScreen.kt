@@ -105,6 +105,7 @@ private fun CardPager(deck: Deck, highlight: Highlight, viewModel: ReaderViewMod
                 card = card,
                 highlight = if (page == pagerState.currentPage) highlight else Highlight.None,
                 onPartTap = { viewModel.sayPart(card, it) },
+                onPartFollow = { viewModel.followPart(card, it) },
                 onSayWhole = { viewModel.sayWhole(card) },
                 onSoundOut = { viewModel.soundOut(card) },
             )

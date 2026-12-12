@@ -42,6 +42,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     val state: StateFlow<SpeechState> = _state.asStateFlow()
 
     @Volatile private var plan: Map<String, Highlight> = emptyMap()
+    private val followCount = AtomicInteger(0)
     @Volatile private var lastId: String? = null
 
     private val listener = object : UtteranceProgressListener() {
@@ -89,6 +90,21 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     fun sayPart(card: ReadingCard, index: Int) {
         val part = card.parts.getOrNull(index) ?: return
         speak(listOf(Step.Say(part.spoken, Highlight.PartAt(index))))
+    }
+
+    /**
+     * Queue one word after whatever is already playing, without cutting it off.
+     * Used while the child slides a finger along a sentence: the first word goes
+     * through [sayPart] (which interrupts), every next word under the finger comes here,
+     * so each word is heard in full and the sentence sounds natural.
+     */
+    fun followPart(card: ReadingCard, index: Int) {
+        if (_state.value.status != SpeakerStatus.READY) return
+        val part = card.parts.getOrNull(index) ?: return
+        val id = "g${generation.get()}-f${followCount.incrementAndGet()}"
+        plan = plan + (id to Highlight.PartAt(index))
+        lastId = id
+        tts.speak(part.spoken, TextToSpeech.QUEUE_ADD, null, id)
     }
 
     /** Sound it out: each part with a pause, then the whole thing ("c… a… t… cat"). */
