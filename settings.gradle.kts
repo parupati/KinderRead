@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SentenceReader"
+rootProject.name = "KinderRead"
 include(":app")

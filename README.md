@@ -1,4 +1,4 @@
-# Sentence Reader
+# KinderRead
 
 An Android app for an early reader (about 5 years old). Swipe through word cards and
 sentence cards. Tap a card to hear how it's pronounced, or sound it out letter by letter.
@@ -30,7 +30,7 @@ open it to install, or run `adb install -r app\build\outputs\apk\debug\app-debug
 
 ## Add words
 
-Edit `app/src/main/java/app/sentencereader/data/Decks.kt`:
+Edit `app/src/main/java/app/kinderread/data/Decks.kt`:
 
 ```kotlin
 phonicsCard("f-r-o-g", "🐸")      // "-" separates the sounds

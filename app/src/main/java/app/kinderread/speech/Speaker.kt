@@ -1,4 +1,4 @@
-package app.sentencereader.speech
+package app.kinderread.speech
 
 import android.content.Context
 import android.os.Handler
@@ -6,8 +6,8 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
-import app.sentencereader.data.CardKind
-import app.sentencereader.data.ReadingCard
+import app.kinderread.data.CardKind
+import app.kinderread.data.ReadingCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

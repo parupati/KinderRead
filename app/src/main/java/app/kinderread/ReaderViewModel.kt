@@ -1,12 +1,12 @@
-package app.sentencereader
+package app.kinderread
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import app.sentencereader.data.Deck
-import app.sentencereader.data.Decks
-import app.sentencereader.data.ReadingCard
-import app.sentencereader.speech.Speaker
-import app.sentencereader.speech.SpeechState
+import app.kinderread.data.Deck
+import app.kinderread.data.Decks
+import app.kinderread.data.ReadingCard
+import app.kinderread.speech.Speaker
+import app.kinderread.speech.SpeechState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

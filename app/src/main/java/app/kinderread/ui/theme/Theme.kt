@@ -1,4 +1,4 @@
-package app.sentencereader.ui.theme
+package app.kinderread.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme

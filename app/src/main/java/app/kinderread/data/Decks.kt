@@ -1,4 +1,4 @@
-package app.sentencereader.data
+package app.kinderread.data
 
 /**
  * Built-in word lists, ordered roughly the way early readers learn:

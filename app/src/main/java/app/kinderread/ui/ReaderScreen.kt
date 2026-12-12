@@ -1,4 +1,4 @@
-package app.sentencereader.ui
+package app.kinderread.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -35,11 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.sentencereader.ReaderViewModel
-import app.sentencereader.data.Deck
-import app.sentencereader.speech.Highlight
-import app.sentencereader.speech.SpeakerStatus
-import app.sentencereader.ui.theme.ReaderColors
+import app.kinderread.ReaderViewModel
+import app.kinderread.data.Deck
+import app.kinderread.speech.Highlight
+import app.kinderread.speech.SpeakerStatus
+import app.kinderread.ui.theme.ReaderColors
 import kotlinx.coroutines.launch
 
 @Composable

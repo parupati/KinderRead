@@ -1,4 +1,4 @@
-package app.sentencereader.ui
+package app.kinderread.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -32,11 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.sentencereader.data.CardKind
-import app.sentencereader.data.Part
-import app.sentencereader.data.ReadingCard
-import app.sentencereader.speech.Highlight
-import app.sentencereader.ui.theme.ReaderColors
+import app.kinderread.data.CardKind
+import app.kinderread.data.Part
+import app.kinderread.data.ReadingCard
+import app.kinderread.speech.Highlight
+import app.kinderread.ui.theme.ReaderColors
 
 @Composable
 fun WordCard(

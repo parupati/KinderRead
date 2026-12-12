@@ -1,4 +1,4 @@
-package app.sentencereader.data
+package app.kinderread.data
 
 /**
  * Maps a letter group to text the speech engine pronounces like the letter's *sound*

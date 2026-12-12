@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.SentenceReader" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.KinderRead" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">#FFF8E7</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowBackground">@android:color/white</item>

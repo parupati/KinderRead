@@ -1,4 +1,4 @@
-package app.sentencereader.data
+package app.kinderread.data
 
 /**
  * One tappable piece of a card.

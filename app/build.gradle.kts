@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "app.sentencereader"
+    namespace = "app.kinderread"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.sentencereader"
+        applicationId = "app.kinderread"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

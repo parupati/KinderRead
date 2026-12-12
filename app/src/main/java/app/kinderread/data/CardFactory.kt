@@ -1,4 +1,4 @@
-package app.sentencereader.data
+package app.kinderread.data
 
 private val PUNCTUATION = Regex("[^\\p{L}\\p{N}']")
 
