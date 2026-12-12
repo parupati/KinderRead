@@ -10,6 +10,14 @@ sentence cards. Tap a card to hear how it's pronounced, or sound it out letter b
 - **Tap a letter** to hear just its sound. On a sentence card, tap a word to hear that word.
 - Vowels are red and consonants are blue, as on many phonics charts.
 
+### Rescue missions
+
+The app opens at **Rescue HQ**. Each mission stars a pup from our own Rescue Crew
+(Bolt, Pepper, Tank, Ziggy and Pip) and practises one deck. The child reads a word,
+taps the matching picture out of three, and the rescue vehicle drives closer to the animal.
+Five words finish the mission and earn a badge with 1 to 3 stars (fewer slips, more stars).
+Badges are kept on the phone and shown on the HQ shelf. Missions live in `game/Missions.kt`.
+
 Speech comes from the phone's built-in text-to-speech engine, so it works offline once
 an English voice is installed. No permissions and no internet are needed.
 
@@ -47,4 +55,5 @@ Letter sounds are tuned in `data/Phonics.kt`.
 | `data/` | Card model, phonics sound table, built-in decks (plain Kotlin, unit-tested) |
 | `speech/Speaker.kt` | Wraps Android `TextToSpeech` and reports which part is being spoken |
 | `ReaderViewModel.kt` | Keeps the chosen deck and the speech engine alive through screen rotation |
-| `ui/` | Jetpack Compose screens: the deck chooser, the swipe pager and the word card |
+| `game/` | Missions, the mission round logic and saved badge stars |
+| `ui/` | Jetpack Compose screens: Rescue HQ, missions, the deck chooser, the swipe pager and the word card |

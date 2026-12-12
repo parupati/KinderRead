@@ -6,6 +6,7 @@ import android.speech.tts.TextToSpeech
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -43,7 +44,7 @@ import app.kinderread.ui.theme.ReaderColors
 import kotlinx.coroutines.launch
 
 @Composable
-fun ReaderScreen(viewModel: ReaderViewModel) {
+fun ReaderScreen(viewModel: ReaderViewModel, onHome: () -> Unit) {
     val speech by viewModel.speech.collectAsStateWithLifecycle()
     val deckIndex by viewModel.deckIndex.collectAsStateWithLifecycle()
     val deck = viewModel.decks[deckIndex]
@@ -54,7 +55,12 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
             .background(ReaderColors.Background)
             .safeDrawingPadding(),
     ) {
-        DeckChooser(viewModel.decks, deckIndex, viewModel::selectDeck)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onHome) { Text("🏠", fontSize = 28.sp) }
+            Box(Modifier.weight(1f)) {
+                DeckChooser(viewModel.decks, deckIndex, viewModel::selectDeck)
+            }
+        }
         SpeechStatusBanner(speech.status)
         // key(): a new deck gets a fresh pager that starts at its first card.
         key(deckIndex) {

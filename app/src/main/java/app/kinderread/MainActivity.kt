@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import app.kinderread.ui.ReaderScreen
+import app.kinderread.ui.KinderReadApp
 import app.kinderread.ui.theme.ReaderTheme
 
 class MainActivity : ComponentActivity() {
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             ReaderTheme {
-                ReaderScreen(viewModel)
+                KinderReadApp(viewModel)
             }
         }
     }

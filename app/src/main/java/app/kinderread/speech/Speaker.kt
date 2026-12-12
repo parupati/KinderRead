@@ -90,6 +90,9 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     /** Say the whole word or sentence once. */
     fun sayWhole(card: ReadingCard) = speak(listOf(Step.Say(card.text, Highlight.Whole)))
 
+    /** Say a line that isn't on a card, such as a mission story or a cheer. */
+    fun sayText(text: String) = speak(listOf(Step.Say(text, Highlight.None)))
+
     /** Say one letter group / word of the card. */
     fun sayPart(card: ReadingCard, index: Int) {
         val part = card.parts.getOrNull(index) ?: return

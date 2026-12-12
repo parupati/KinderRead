@@ -1,0 +1,33 @@
+package app.kinderread.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kinderread.ReaderViewModel
+import app.kinderread.Screen
+
+/** Picks the screen to show. The system Back gesture always returns to Rescue HQ. */
+@Composable
+fun KinderReadApp(viewModel: ReaderViewModel) {
+    val screen by viewModel.screen.collectAsStateWithLifecycle()
+
+    BackHandler(enabled = screen != Screen.Home) { viewModel.goHome() }
+
+    when (val s = screen) {
+        Screen.Home -> HomeScreen(viewModel)
+        Screen.Practice -> ReaderScreen(viewModel, onHome = viewModel::goHome)
+        is Screen.Briefing -> BriefingScreen(
+            mission = s.mission,
+            onStart = { viewModel.startMission(s.mission) },
+            onHearAgain = { viewModel.openMission(s.mission) },
+            onHome = viewModel::goHome,
+        )
+        Screen.Playing -> PlayingScreen(viewModel)
+        is Screen.Complete -> CompleteScreen(
+            screen = s,
+            onPlayAgain = { viewModel.startMission(s.run.mission) },
+            onHome = viewModel::goHome,
+        )
+    }
+}
