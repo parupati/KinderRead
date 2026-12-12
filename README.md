@@ -1,0 +1,50 @@
+# Sentence Reader
+
+An Android app for an early reader (about 5 years old). Swipe through word cards and
+sentence cards. Tap a card to hear how it's pronounced, or sound it out letter by letter.
+
+- **Swipe** left and right (or use Back / Next) to move through the cards in a deck.
+- **Decks:** Short a, i, o, u & e (CVC words), sh/ch/th/ee, Sight words, Sentences.
+- **🔊 Say it**: says the whole word or sentence. Tapping the picture does the same.
+- **🐢 Sound it out**: "c… a… t… cat", lighting up each letter group as it is spoken.
+- **Tap a letter** to hear just its sound. On a sentence card, tap a word to hear that word.
+- Vowels are red and consonants are blue, as on many phonics charts.
+
+Speech comes from the phone's built-in text-to-speech engine, so it works offline once
+an English voice is installed. No permissions and no internet are needed.
+
+## Open in Android Studio
+
+File → Open → pick this folder. Studio creates `local.properties` with your SDK path.
+Press ▶ Run to install it on a phone or emulator.
+
+## Build from the command line
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+The APK is written to `app\build\outputs\apk\debug\app-debug.apk`. Copy it to the phone and
+open it to install, or run `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
+
+## Add words
+
+Edit `app/src/main/java/app/sentencereader/data/Decks.kt`:
+
+```kotlin
+phonicsCard("f-r-o-g", "🐸")      // "-" separates the sounds
+sightWordCard("said", "💬")       // tapping a letter says the letter's name
+sentenceCard("The frog can hop.", "🐸")
+```
+
+Letter sounds are tuned in `data/Phonics.kt`.
+
+## Layout
+
+| Path | What it does |
+|------|--------------|
+| `data/` | Card model, phonics sound table, built-in decks (plain Kotlin, unit-tested) |
+| `speech/Speaker.kt` | Wraps Android `TextToSpeech` and reports which part is being spoken |
+| `ReaderViewModel.kt` | Keeps the chosen deck and the speech engine alive through screen rotation |
+| `ui/` | Jetpack Compose screens: the deck chooser, the swipe pager and the word card |

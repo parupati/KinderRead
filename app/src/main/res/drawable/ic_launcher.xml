@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple open-book icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FFB300" android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M10,14 L23,16 L23,36 L10,34 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M25,16 L38,14 L38,34 L25,36 Z" />
+    <path android:fillColor="#E53935" android:pathData="M13,20 L20,21 L20,23 L13,22 Z" />
+    <path android:fillColor="#1E88E5" android:pathData="M28,21 L35,20 L35,22 L28,23 Z" />
+</vector>

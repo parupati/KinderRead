@@ -1,0 +1,148 @@
+package app.sentencereader.speech
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Log
+import app.sentencereader.data.CardKind
+import app.sentencereader.data.ReadingCard
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
+
+/** What part of the card is lit up while it is being spoken. */
+sealed interface Highlight {
+    data object None : Highlight
+    data class PartAt(val index: Int) : Highlight
+    data object Whole : Highlight
+}
+
+enum class SpeakerStatus { LOADING, READY, NEEDS_VOICE_DATA, UNAVAILABLE }
+
+data class SpeechState(
+    val status: SpeakerStatus = SpeakerStatus.LOADING,
+    val highlight: Highlight = Highlight.None,
+)
+
+/**
+ * Wraps Android's built-in TextToSpeech (works offline once a voice is installed).
+ * Every request gets a new "generation" so callbacks from an interrupted request
+ * can never light up the wrong letter.
+ */
+class Speaker(context: Context) : TextToSpeech.OnInitListener {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val generation = AtomicInteger(0)
+    private val _state = MutableStateFlow(SpeechState())
+    val state: StateFlow<SpeechState> = _state.asStateFlow()
+
+    @Volatile private var plan: Map<String, Highlight> = emptyMap()
+    @Volatile private var lastId: String? = null
+
+    private val listener = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String) {
+            plan[utteranceId]?.let { setHighlight(it) }
+        }
+
+        override fun onDone(utteranceId: String) {
+            if (utteranceId == lastId) setHighlight(Highlight.None)
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onError(utteranceId: String) {
+            Log.w(TAG, "Speech failed for $utteranceId")
+            setHighlight(Highlight.None)
+        }
+
+        override fun onStop(utteranceId: String, interrupted: Boolean) {
+            setHighlight(Highlight.None)
+        }
+    }
+
+    private val tts = TextToSpeech(context.applicationContext, this)
+
+    override fun onInit(status: Int) {
+        if (status != TextToSpeech.SUCCESS) {
+            Log.e(TAG, "TextToSpeech init failed: $status")
+            _state.update { it.copy(status = SpeakerStatus.UNAVAILABLE) }
+            return
+        }
+        val langResult = tts.setLanguage(Locale.US)
+        val ready = langResult != TextToSpeech.LANG_MISSING_DATA &&
+            langResult != TextToSpeech.LANG_NOT_SUPPORTED
+        tts.setSpeechRate(SPEECH_RATE)
+        tts.setOnUtteranceProgressListener(listener)
+        _state.update {
+            it.copy(status = if (ready) SpeakerStatus.READY else SpeakerStatus.NEEDS_VOICE_DATA)
+        }
+    }
+
+    /** Say the whole word or sentence once. */
+    fun sayWhole(card: ReadingCard) = speak(listOf(Step.Say(card.text, Highlight.Whole)))
+
+    /** Say one letter group / word of the card. */
+    fun sayPart(card: ReadingCard, index: Int) {
+        val part = card.parts.getOrNull(index) ?: return
+        speak(listOf(Step.Say(part.spoken, Highlight.PartAt(index))))
+    }
+
+    /** Sound it out: each part with a pause, then the whole thing ("c… a… t… cat"). */
+    fun soundOut(card: ReadingCard) {
+        val gap = if (card.kind == CardKind.SENTENCE) WORD_GAP_MS else SOUND_GAP_MS
+        val steps = card.parts.flatMapIndexed { i, part ->
+            listOf(Step.Say(part.spoken, Highlight.PartAt(i)), Step.Pause(gap))
+        } + Step.Pause(BEFORE_WHOLE_MS) + Step.Say(card.text, Highlight.Whole)
+        speak(steps)
+    }
+
+    fun stop() {
+        generation.incrementAndGet()
+        tts.stop()
+        setHighlight(Highlight.None)
+    }
+
+    fun shutdown() {
+        tts.stop()
+        tts.shutdown()
+    }
+
+    private fun speak(steps: List<Step>) {
+        if (_state.value.status != SpeakerStatus.READY) return
+        val gen = generation.incrementAndGet()
+        val ids = steps.indices.map { "g$gen-$it" }
+        plan = steps.zip(ids)
+            .mapNotNull { (step, id) -> (step as? Step.Say)?.let { id to it.highlight } }
+            .toMap()
+        lastId = ids.last()
+
+        steps.zip(ids).forEachIndexed { i, (step, id) ->
+            val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            when (step) {
+                is Step.Say -> tts.speak(step.text, mode, null, id)
+                is Step.Pause -> tts.playSilentUtterance(step.millis, mode, id)
+            }
+        }
+    }
+
+    private fun setHighlight(h: Highlight) {
+        mainHandler.post { _state.update { it.copy(highlight = h) } }
+    }
+
+    private sealed interface Step {
+        data class Say(val text: String, val highlight: Highlight) : Step
+        data class Pause(val millis: Long) : Step
+    }
+
+    private companion object {
+        const val TAG = "Speaker"
+        const val SPEECH_RATE = 0.75f
+        const val SOUND_GAP_MS = 350L
+        const val WORD_GAP_MS = 250L
+        const val BEFORE_WHOLE_MS = 500L
+    }
+}
