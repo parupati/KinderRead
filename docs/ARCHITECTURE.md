@@ -156,7 +156,10 @@ sequenceDiagram
 ```
 
 Letter sounds come from 32 recorded clips (`res/raw/phonics_*.ogg`) registered as TTS earcons,
-because a TTS voice says letter *names* ("em") instead of *sounds* ("mmm"). Whole words and
+because a TTS voice says letter *names* ("em") instead of *sounds* ("mmm"). The clips are built
+by `tools/phonics/build_clips.py` from the pinned sources in `tools/phonics/sources.json`: it removes
+rumble, trims silence and breath, adds 8 ms / 30 ms fades (no clicks) and sets every clip to the
+same K-weighted loudness (-20 LUFS, peak -1 dBFS). Whole words and
 sentences use the TTS voice. Sliding a finger along a sentence queues each word without
 cutting the previous one off (`Speaker.followPart`).
 
@@ -261,7 +264,7 @@ flowchart LR
 | App -> TTS engine | Engine is a third-party app the parent chose | We send only fixed app text, never child input. Voice must be installed for offline use. |
 | App -> Settings screen | A child could wander out of the app | Only shown when no English voice is installed. No browser links, store links or purchases anywhere in the app. |
 | Prefs -> Android backup | Star counts copied to the parent's Google backup | Data is non-personal. See open item H1. |
-| Bundled audio | MBROLA us1 voice is licensed for non-commercial use only | See open item H2. |
+| Bundled audio | A clip with a licence that forbids paid use, or a clip that is a real person's voice | Single letters: nemophones, CC0. Letter teams (ai ee oa oo sh ch th ng): Phonics Studio takes from Apache-2.0 / MIT voice models, no cloned real voice. Each source and licence is listed in `tools/phonics/sources.json`. See H2. |
 | Pictures | Emoji drawn by the phone's font, no bundled third-party art | Keep it that way, or use art we own. |
 
 ### 5.4 Open items (known gaps)
@@ -269,7 +272,7 @@ flowchart LR
 | Id | Item | Status |
 |----|------|--------|
 | H1 | `android:allowBackup="true"` lets Android back up the star counts. Harmless today (no personal data), but set `allowBackup="false"` or add `dataExtractionRules` before any personal data is stored. | Open |
-| H2 | Phonics clips are made with the MBROLA us1 voice, **non-commercial licence**. Replace with our own or licensed recordings before a Play Store or paid release. | Open, blocks release |
+| H2 | Phonics clips were made with the MBROLA us1 voice (non-commercial licence). Replaced with CC0 and Apache-2.0/MIT clips (see 5.3). Before a store release, re-check the model licences named in Phonics Studio's AUDIO-LICENSES.md. | Fixed on branch, pending approval |
 | H3 | Release build has `isMinifyEnabled = false` and no signing config; only debug APKs exist. Needed before a store release. | Open, blocks release |
 | H4 | The "install voice" button opens system Settings without a parental gate. Play Families prefers a grown-up check before leaving the app. | Open |
 | H5 | `releases/KinderRead-games.apk` is a debug-signed APK committed to the repo (force-added past `.gitignore`). Fine for family testing; never ship it as a release. | Accepted |

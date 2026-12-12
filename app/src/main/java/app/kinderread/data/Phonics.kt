@@ -3,7 +3,7 @@ package app.kinderread.data
 /**
  * What a letter group sounds like when a child sounds a word out: its *sound*, not its *name*.
  *
- * Each sound has a recorded clip (res/raw/phonics_<key>.ogg, made by tools/phonics/generate_clips.py),
+ * Each sound has a recorded clip (res/raw/phonics_<key>.ogg, made by tools/phonics/build_clips.py),
  * because a text-to-speech voice can't say a sound on its own: asked for "mmm" it says "em",
  * and "ih" comes out spelled as letters. The text in [FALLBACK_TEXT] is only used if a clip
  * can't be played.
