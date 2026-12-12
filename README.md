@@ -34,6 +34,12 @@ tap a pup to hear it say hello. Stars from all missions unlock treats (bone, bal
 Speech comes from the phone's built-in text-to-speech engine, so it works offline once
 an English voice is installed. No permissions and no internet are needed.
 
+## Project docs
+
+- [REQUIREMENTS.md](REQUIREMENTS.md): what the app does (source of truth, updated with every change)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): diagrams, privacy and security design, health check
+- [CLAUDE.md](CLAUDE.md): working rules for Claude on this repo
+
 ## Open in Android Studio
 
 File → Open → pick this folder. Studio creates `local.properties` with your SDK path.
