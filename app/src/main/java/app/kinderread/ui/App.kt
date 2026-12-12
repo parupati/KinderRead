@@ -25,6 +25,8 @@ fun KinderReadApp(viewModel: ReaderViewModel) {
         )
         Screen.Playing -> PlayingScreen(viewModel)
         Screen.Building -> BuildScreen(viewModel)
+        Screen.Tracing -> TraceScreen(viewModel)
+        Screen.PupHouse -> PupHouseScreen(viewModel)
         is Screen.Complete -> CompleteScreen(
             screen = s,
             onPlayAgain = { viewModel.startMission(s.mission) },

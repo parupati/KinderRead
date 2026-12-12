@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.kinderread.data.Deck
 import app.kinderread.data.Decks
 import app.kinderread.data.ReadingCard
+import app.kinderread.data.phonicsCard
 import app.kinderread.game.BuildRun
 import app.kinderread.game.Mission
 import app.kinderread.game.MissionKind
@@ -13,6 +14,7 @@ import app.kinderread.game.MissionRun
 import app.kinderread.game.Missions
 import app.kinderread.game.ProgressStore
 import app.kinderread.game.Tile
+import app.kinderread.game.TraceRun
 import app.kinderread.speech.Speaker
 import app.kinderread.speech.SpeechState
 import kotlinx.coroutines.Job
@@ -29,6 +31,8 @@ sealed interface Screen {
     data class Briefing(val mission: Mission) : Screen
     data object Playing : Screen
     data object Building : Screen
+    data object Tracing : Screen
+    data object PupHouse : Screen
     data class Complete(val mission: Mission, val stars: Int, val newBadge: Boolean) : Screen
 }
 
@@ -59,6 +63,9 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     private val _buildRun = MutableStateFlow<BuildRun?>(null)
     val buildRun: StateFlow<BuildRun?> = _buildRun.asStateFlow()
 
+    private val _traceRun = MutableStateFlow<TraceRun?>(null)
+    val traceRun: StateFlow<TraceRun?> = _traceRun.asStateFlow()
+
     /** True while the "Yes!" cheer plays, before the next word appears. Picks are ignored then. */
     private val _cheering = MutableStateFlow(false)
     val cheering: StateFlow<Boolean> = _cheering.asStateFlow()
@@ -72,12 +79,18 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         speaker.stop()
         _run.value = null
         _buildRun.value = null
+        _traceRun.value = null
         _screen.value = Screen.Home
     }
 
     fun openPractice() {
         speaker.stop()
         _screen.value = Screen.Practice
+    }
+
+    fun openPupHouse() {
+        speaker.stop()
+        _screen.value = Screen.PupHouse
     }
 
     fun openMission(mission: Mission) {
@@ -113,6 +126,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
             MissionKind.BUILD -> {
                 _buildRun.value = BuildRun.start(mission)
                 _screen.value = Screen.Building
+            }
+            MissionKind.TRACE -> {
+                _traceRun.value = TraceRun(mission)
+                _screen.value = Screen.Tracing
             }
         }
     }
@@ -161,6 +178,27 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
             delay(BUILD_CHEER_MS)
             val next = placed.advance()
             _buildRun.value = next
+            _cheering.value = false
+            if (next.finished) finish(next.mission, next.stars)
+        }
+    }
+
+    /** Plays the letter's sound, e.g. "mmm" for m, so the child hears what they're writing. */
+    fun sayLetter(letter: String) = speaker.sayPart(phonicsCard(letter, "✏️"), 0)
+
+    /** A pup says hello in the pup house. */
+    fun sayLine(text: String) = speaker.sayText(text)
+
+    /** The child traced the current letter well enough: charge up and move on. */
+    fun traceDone(accuracy: Float) {
+        val run = _traceRun.value ?: return
+        if (_cheering.value || run.finished) return
+        _cheering.value = true
+        speaker.sayText("Powered up!")
+        cheerJob = viewModelScope.launch {
+            delay(CHEER_MS)
+            val next = run.complete(accuracy)
+            _traceRun.value = next
             _cheering.value = false
             if (next.finished) finish(next.mission, next.stars)
         }

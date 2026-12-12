@@ -3,8 +3,11 @@ package app.kinderread.game
 import app.kinderread.data.Decks
 import app.kinderread.data.ReadingCard
 
-/** Rescue missions are read-and-match; fix-it missions build words from letter tiles. */
-enum class MissionKind { MATCH, BUILD }
+/**
+ * Rescue missions are read-and-match, fix-it missions build words from letter tiles,
+ * and power-up missions trace letters.
+ */
+enum class MissionKind { MATCH, BUILD, TRACE }
 
 /**
  * One rescue mission: a pup from our own Rescue Crew, a little story, and the words the
@@ -22,6 +25,8 @@ data class Mission(
     val badge: String,
     val words: List<ReadingCard>,
     val kind: MissionKind = MissionKind.MATCH,
+    /** For power-up missions: the letters to trace, in order. */
+    val letters: List<String> = emptyList(),
 )
 
 object Missions {
@@ -98,7 +103,45 @@ object Missions {
         ),
     )
 
-    val all: List<Mission> = match + build
+    val trace: List<Mission> = listOf(
+        Mission(
+            id = "power-hose", pup = "Bolt", pupEmoji = "🐕", vehicle = "🚒",
+            title = "Power the water hose",
+            story = "There's a fire at the bakery! Trace the letters to power up Bolt's water hose.",
+            victim = "💦", goal = "🔥", badge = "💧", words = emptyList(), kind = MissionKind.TRACE,
+            letters = listOf("c", "a", "t", "m", "h"),
+        ),
+        Mission(
+            id = "power-tractor", pup = "Pepper", pupEmoji = "🐩", vehicle = "🚜",
+            title = "Start the tractor",
+            story = "The tractor won't start and the hay is getting wet! Trace the letters to power up Pepper's tractor.",
+            victim = "🌾", goal = "🌧️", badge = "🔋", words = emptyList(), kind = MissionKind.TRACE,
+            letters = listOf("p", "i", "g", "n", "s"),
+        ),
+        Mission(
+            id = "power-claw", pup = "Tank", pupEmoji = "🐶", vehicle = "🚧",
+            title = "Charge the digger claw",
+            story = "Rocks are blocking the road! Trace the letters to charge Tank's digger claw.",
+            victim = "🪨", goal = "🛣️", badge = "🦾", words = emptyList(), kind = MissionKind.TRACE,
+            letters = listOf("d", "o", "f", "l", "b"),
+        ),
+        Mission(
+            id = "power-light", pup = "Ziggy", pupEmoji = "🐕", vehicle = "🚁",
+            title = "Light up the spotlight",
+            story = "A puppy is lost in the dark woods! Trace the letters to light up Ziggy's spotlight.",
+            victim = "🐾", goal = "🌲", badge = "🔦", words = emptyList(), kind = MissionKind.TRACE,
+            letters = listOf("u", "e", "r", "j", "k"),
+        ),
+        Mission(
+            id = "power-motor", pup = "Pip", pupEmoji = "🦮", vehicle = "🚤",
+            title = "Rev the boat motor",
+            story = "A turtle is drifting out to sea! Trace the letters to rev up Pip's boat motor.",
+            victim = "🐢", goal = "🌊", badge = "⚙️", words = emptyList(), kind = MissionKind.TRACE,
+            letters = listOf("w", "v", "y", "z", "x"),
+        ),
+    )
+
+    val all: List<Mission> = match + build + trace
 
     fun byId(id: String): Mission? = all.firstOrNull { it.id == id }
 }

@@ -52,12 +52,24 @@ fun HomeScreen(viewModel: ReaderViewModel) {
             Text("Pick a mission. Read words to save the day!", fontSize = 18.sp, color = ReaderColors.Word)
         }
         item { BadgeShelf(viewModel.missions, stars) }
+        item {
+            Button(
+                onClick = viewModel::openPupHouse,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8D6E63)),
+                contentPadding = PaddingValues(14.dp),
+            ) { Text("🏡  Visit the pup house", fontSize = 20.sp) }
+        }
         item { SectionTitle("🚨 Rescue missions", "Read the word, tap the picture") }
         items(Missions.match, key = { it.id }) { mission ->
             MissionCard(mission, stars[mission.id] ?: 0) { viewModel.openMission(mission) }
         }
         item { SectionTitle("🔨 Fix-it missions", "Build the word with letters") }
         items(Missions.build, key = { it.id }) { mission ->
+            MissionCard(mission, stars[mission.id] ?: 0) { viewModel.openMission(mission) }
+        }
+        item { SectionTitle("⚡ Power-up missions", "Trace letters to charge the gadgets") }
+        items(Missions.trace, key = { it.id }) { mission ->
             MissionCard(mission, stars[mission.id] ?: 0) { viewModel.openMission(mission) }
         }
         item {

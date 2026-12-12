@@ -23,6 +23,14 @@ then taps letter tiles in order to fill the slots. Each tile says its sound as i
 Two decoy tiles are mixed in: a different vowel and a consonant that isn't in the word.
 Every finished word lays a plank to repair the bridge, boat, fence, ladder or landing pad.
 
+**Power-up missions** practise writing. A big grey letter appears and its sound plays; the
+child traces it with a finger. The app checks how much of the letter was covered and how much
+of the tracing stayed on it (`game/TraceRun.kt`), so scribbling doesn't count. Each traced
+letter charges the pup's gadget. Neater tracing earns more stars.
+
+**Pup house** shows the crew. A pup moves in once the child finishes a mission with them;
+tap a pup to hear it say hello. Stars from all missions unlock treats (bone, ball, bed, crown…).
+
 Speech comes from the phone's built-in text-to-speech engine, so it works offline once
 an English voice is installed. No permissions and no internet are needed.
 

@@ -12,7 +12,7 @@ class MissionRunTest {
 
     @Test
     fun everyMissionHasEnoughWordsAndUniquePictures() {
-        Missions.all.forEach { m ->
+        Missions.match.forEach { m ->
             assertTrue("${m.id} has too few words", m.words.size >= MissionRun.ROUNDS)
             assertEquals("${m.id} reuses a picture", m.words.size, m.words.map { it.picture }.toSet().size)
         }
@@ -22,7 +22,7 @@ class MissionRunTest {
     @Test
     fun roundsHaveThreeDistinctChoicesIncludingTheWord() {
         repeat(50) { seed ->
-            Missions.all.forEach { m ->
+            Missions.match.forEach { m ->
                 val run = MissionRun.start(m, Random(seed))
                 assertEquals(MissionRun.ROUNDS, run.rounds.size)
                 assertEquals(MissionRun.ROUNDS, run.rounds.map { it.word.text }.toSet().size)
