@@ -273,6 +273,22 @@ flowchart LR
 | H3 | Release build has `isMinifyEnabled = false` and no signing config; only debug APKs exist. Needed before a store release. | Open, blocks release |
 | H4 | The "install voice" button opens system Settings without a parental gate. Play Families prefers a grown-up check before leaving the app. | Open |
 | H5 | `releases/KinderRead-games.apk` is a debug-signed APK committed to the repo (force-added past `.gitignore`). Fine for family testing; never ship it as a release. | Accepted |
+| H6 | No Gradle dependency verification (`gradle/verification-metadata.xml`) and no wrapper checksum check. Versions are pinned in `libs.versions.toml`, but downloaded artifacts aren't hash-checked. | Open |
+
+### 5.5 Threat model (STRIDE)
+
+Update this table whenever a change adds data, a permission, a dependency, an exported
+component, an intent out of the app, or bundled third-party content.
+
+| Threat | Where it could happen | Today's exposure | Control |
+|--------|-----------------------|------------------|---------|
+| **S**poofing | Another app pretending to be the TTS engine | Low: the parent picks the system engine | We send it only fixed app text |
+| **T**ampering | Editing `rescue_progress` prefs on a rooted phone | Low: only star counts change | Values are clamped by `max`; nothing trusts them for security |
+| **R**epudiation | n/a | None: no accounts or transactions | n/a |
+| **I**nformation disclosure | Backups, logs, TTS engine | Low: no personal data exists | No child data stored or logged; H1 tracks backup |
+| **D**enial of service | Speech engine missing or slow; malformed deck data | Medium for UX | `NEEDS_VOICE_DATA` banner, clip fallback to text, `require` checks in `CardFactory` with unit tests |
+| **E**levation of privilege | Exported components, intents | Low: only the launcher activity is exported; no permissions | Keep it that way (health check 1) |
+
 
 ---
 
@@ -336,4 +352,8 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```
 9. **Docs are current.** Every feature in the app is in `REQUIREMENTS.md`, the diagrams above
    match the code, and the "Last verified" line at the top is updated.
-10. **Open items reviewed.** Table 5.4 still lists every known gap.
+10. **Open items reviewed.** Table 5.4 still lists every known gap, and the STRIDE table in 5.5 matches the app.
+11. **No dynamic versions.** Expected: no output.
+   ```sh
+   grep -nE '"[^"]*\+"' gradle/libs.versions.toml app/build.gradle.kts
+   ```

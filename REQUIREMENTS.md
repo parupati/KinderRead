@@ -94,6 +94,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | S-6 | No microphone, camera or free-text input. | Done |
 | S-7 | Phonics clips are replaced with our own or commercially licensed recordings before any store or paid release (current MBROLA us1 voice is non-commercial only). | Planned (blocks release) |
 | S-8 | Before a store release: turn off or limit backup (`allowBackup`), enable minify, add release signing, add a parental gate in front of the voice-installer button. | Planned (blocks release) |
+| S-9 | Dependencies are pinned to exact versions. Before a store release, turn on Gradle dependency verification and a wrapper checksum. | Done (pinning), Planned (verification) |
 
 ## 8. Quality and delivery
 
@@ -110,3 +111,4 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | Date | Change |
 |------|--------|
 | 2026-12-12 | First version, written from the code on `main` (`d78b456`): practice decks, swipe-to-read, recorded phonics, rescue, fix-it and power-up missions, badges, pup house. Added H-5 as pending. |
+| 2026-12-12 | CLAUDE.md now carries the senior designer and security-first rules, adapted to an offline kids app. Added S-9 (supply chain), a STRIDE threat model and health checks 10 and 11 in the architecture doc. |
