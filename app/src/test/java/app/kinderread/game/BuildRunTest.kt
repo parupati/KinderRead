@@ -1,0 +1,71 @@
+package app.kinderread.game
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class BuildRunTest {
+
+    private val mission = Missions.build.first()
+
+    @Test
+    fun buildMissionsAreBuildKindWithEnoughWords() {
+        Missions.build.forEach {
+            assertEquals(MissionKind.BUILD, it.kind)
+            assertTrue(it.words.size >= BuildRun.ROUNDS)
+        }
+        Missions.match.forEach { assertEquals(MissionKind.MATCH, it.kind) }
+    }
+
+    @Test
+    fun tilesHoldTheWordPlusTwoDecoysThatAreNotInIt() {
+        repeat(50) { seed ->
+            Missions.build.forEach { m ->
+                BuildRun.start(m, Random(seed)).rounds.forEach { round ->
+                    val letters = round.tiles.map { it.letters }
+                    assertEquals(round.slots.size + BuildRun.EXTRA_TILES, letters.size)
+                    val decoys = letters.toMutableList().apply { round.slots.forEach { remove(it) } }
+                    assertEquals(BuildRun.EXTRA_TILES, decoys.size)
+                    decoys.forEach { assertFalse("$it is in ${round.word.text}", it in round.slots) }
+                    assertEquals(letters.size, round.tiles.map { it.id }.toSet().size)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun spellingInOrderCompletesEveryWordWithThreeStars() {
+        var run = BuildRun.start(mission, Random(4))
+        while (!run.finished) {
+            val round = run.current!!
+            round.slots.forEach { needed ->
+                val tile = round.tiles.first { it.letters == needed && it.id !in run.used }
+                assertTrue(run.fits(tile))
+                run = run.place(tile)
+            }
+            assertTrue(run.wordComplete)
+            run = run.advance()
+        }
+        assertEquals(1f, run.progress)
+        assertEquals(3, run.stars)
+    }
+
+    @Test
+    fun wrongTileDoesNotFillAndCountsOncePerSlot() {
+        var run = BuildRun.start(mission, Random(5))
+        val round = run.current!!
+        val wrong = round.tiles.first { it.letters != round.slots[0] }
+        assertFalse(run.fits(wrong))
+        assertEquals(run, run.place(wrong))
+        run = run.tapWrong(wrong).tapWrong(wrong)
+        assertEquals(1, run.mistakes)
+        assertEquals(0, run.filled)
+        val right = round.tiles.first { it.letters == round.slots[0] }
+        run = run.place(right)
+        assertEquals(1, run.filled)
+        assertTrue(run.wrongTaps.isEmpty())
+        assertFalse("a placed tile can't be used again", run.fits(right))
+    }
+}

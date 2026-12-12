@@ -18,6 +18,11 @@ taps the matching picture out of three, and the rescue vehicle drives closer to 
 Five words finish the mission and earn a badge with 1 to 3 stars (fewer slips, more stars).
 Badges are kept on the phone and shown on the HQ shelf. Missions live in `game/Missions.kt`.
 
+**Fix-it missions** practise spelling. The child sees a picture (and can hear the word),
+then taps letter tiles in order to fill the slots. Each tile says its sound as it lands.
+Two decoy tiles are mixed in: a different vowel and a consonant that isn't in the word.
+Every finished word lays a plank to repair the bridge, boat, fence, ladder or landing pad.
+
 Speech comes from the phone's built-in text-to-speech engine, so it works offline once
 an English voice is installed. No permissions and no internet are needed.
 

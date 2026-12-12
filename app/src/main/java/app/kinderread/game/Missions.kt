@@ -3,6 +3,9 @@ package app.kinderread.game
 import app.kinderread.data.Decks
 import app.kinderread.data.ReadingCard
 
+/** Rescue missions are read-and-match; fix-it missions build words from letter tiles. */
+enum class MissionKind { MATCH, BUILD }
+
 /**
  * One rescue mission: a pup from our own Rescue Crew, a little story, and the words the
  * child reads to finish it. Each mission practises one deck.
@@ -18,6 +21,7 @@ data class Mission(
     val goal: String,
     val badge: String,
     val words: List<ReadingCard>,
+    val kind: MissionKind = MissionKind.MATCH,
 )
 
 object Missions {
@@ -28,7 +32,7 @@ object Missions {
     private fun wordsOf(deckTitle: String): List<ReadingCard> =
         Decks.all.first { it.title == deckTitle }.cards.filterNot { it.text in HARD_TO_PICTURE }
 
-    val all: List<Mission> = listOf(
+    val match: List<Mission> = listOf(
         Mission(
             id = "kitten-tree", pup = "Bolt", pupEmoji = "🐕", vehicle = "🚒",
             title = "Kitten in a tree",
@@ -60,6 +64,41 @@ object Missions {
             victim = "🦆", goal = "🌊", badge = "⚓", words = wordsOf("sh ch th ee"),
         ),
     )
+
+    val build: List<Mission> = listOf(
+        Mission(
+            id = "broken-bridge", pup = "Tank", pupEmoji = "🐶", vehicle = "🚧",
+            title = "Broken bridge",
+            story = "The bridge to the sheep farm fell down! Build the words to put a new plank on the bridge.",
+            victim = "🐑", goal = "🌉", badge = "🔨", words = wordsOf("Short a"), kind = MissionKind.BUILD,
+        ),
+        Mission(
+            id = "leaky-boat", pup = "Pip", pupEmoji = "🦮", vehicle = "🚤",
+            title = "Leaky boat",
+            story = "Pip's boat has holes and a seal needs help! Build the words to patch the boat.",
+            victim = "🦭", goal = "🌊", badge = "🛟", words = wordsOf("Short i"), kind = MissionKind.BUILD,
+        ),
+        Mission(
+            id = "fallen-fence", pup = "Pepper", pupEmoji = "🐩", vehicle = "🚜",
+            title = "Fallen fence",
+            story = "The farm fence blew down and the cow is wandering off! Build the words to fix the fence.",
+            victim = "🐮", goal = "🏡", badge = "🔧", words = wordsOf("Short o"), kind = MissionKind.BUILD,
+        ),
+        Mission(
+            id = "broken-ladder", pup = "Bolt", pupEmoji = "🐕", vehicle = "🚒",
+            title = "Broken ladder",
+            story = "The fire truck ladder snapped and an owl is stuck on the roof! Build the words to fix the ladder.",
+            victim = "🦉", goal = "🏠", badge = "🧰", words = wordsOf("Short u & e"), kind = MissionKind.BUILD,
+        ),
+        Mission(
+            id = "landing-pad", pup = "Ziggy", pupEmoji = "🐕", vehicle = "🚁",
+            title = "Bumpy landing pad",
+            story = "The helicopter landing pad is full of holes and a hurt eagle needs a ride! Build the words to fill the holes.",
+            victim = "🦅", goal = "🏥", badge = "🛠️", words = wordsOf("sh ch th ee"), kind = MissionKind.BUILD,
+        ),
+    )
+
+    val all: List<Mission> = match + build
 
     fun byId(id: String): Mission? = all.firstOrNull { it.id == id }
 }

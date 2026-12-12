@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kinderread.ReaderViewModel
 import app.kinderread.game.Mission
+import app.kinderread.game.Missions
 import app.kinderread.ui.theme.ReaderColors
 
 @Composable
@@ -51,7 +52,12 @@ fun HomeScreen(viewModel: ReaderViewModel) {
             Text("Pick a mission. Read words to save the day!", fontSize = 18.sp, color = ReaderColors.Word)
         }
         item { BadgeShelf(viewModel.missions, stars) }
-        items(viewModel.missions, key = { it.id }) { mission ->
+        item { SectionTitle("🚨 Rescue missions", "Read the word, tap the picture") }
+        items(Missions.match, key = { it.id }) { mission ->
+            MissionCard(mission, stars[mission.id] ?: 0) { viewModel.openMission(mission) }
+        }
+        item { SectionTitle("🔨 Fix-it missions", "Build the word with letters") }
+        items(Missions.build, key = { it.id }) { mission ->
             MissionCard(mission, stars[mission.id] ?: 0) { viewModel.openMission(mission) }
         }
         item {
@@ -66,6 +72,14 @@ fun HomeScreen(viewModel: ReaderViewModel) {
 }
 
 @Composable
+private fun SectionTitle(title: String, subtitle: String) {
+    Column(Modifier.padding(top = 6.dp)) {
+        Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = ReaderColors.Word)
+        Text(subtitle, fontSize = 16.sp, color = ReaderColors.Word)
+    }
+}
+
+@Composable
 private fun BadgeShelf(missions: List<Mission>, stars: Map<String, Int>) {
     Card(
         shape = RoundedCornerShape(24.dp),
@@ -73,23 +87,25 @@ private fun BadgeShelf(missions: List<Mission>, stars: Map<String, Int>) {
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("My badges", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                missions.forEach { m ->
-                    val earned = (stars[m.id] ?: 0) > 0
-                    Box(
-                        Modifier
-                            .size(54.dp)
-                            .background(if (earned) Color(0xFFFFE082) else Color(0x33FFFFFF), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (earned) m.badge else "❔",
-                            fontSize = 28.sp,
-                            modifier = Modifier.alpha(if (earned) 1f else 0.5f),
-                        )
+            missions.chunked(5).forEach { shelf ->
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    shelf.forEach { m ->
+                        val earned = (stars[m.id] ?: 0) > 0
+                        Box(
+                            Modifier
+                                .size(54.dp)
+                                .background(if (earned) Color(0xFFFFE082) else Color(0x33FFFFFF), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                if (earned) m.badge else "❔",
+                                fontSize = 28.sp,
+                                modifier = Modifier.alpha(if (earned) 1f else 0.5f),
+                            )
+                        }
                     }
                 }
             }

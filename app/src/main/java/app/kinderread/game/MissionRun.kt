@@ -3,6 +3,13 @@ package app.kinderread.game
 import app.kinderread.data.ReadingCard
 import kotlin.random.Random
 
+/** 3 stars with no slips, 2 with a couple, 1 for finishing at all. */
+fun starsFor(mistakes: Int): Int = when {
+    mistakes == 0 -> 3
+    mistakes <= 2 -> 2
+    else -> 1
+}
+
 /** One step of a mission: read [word], then tap its picture among [choices]. */
 data class Round(val word: ReadingCard, val choices: List<ReadingCard>)
 
@@ -21,12 +28,7 @@ data class MissionRun(
     /** How far the rescue vehicle has driven, 0..1. */
     val progress: Float get() = roundIndex.toFloat() / rounds.size
 
-    /** 3 stars with no slips, 2 with a couple, 1 for finishing at all. */
-    val stars: Int get() = when {
-        mistakes == 0 -> 3
-        mistakes <= 2 -> 2
-        else -> 1
-    }
+    val stars: Int get() = starsFor(mistakes)
 
     fun isCorrect(choice: ReadingCard): Boolean = current?.word?.text == choice.text
 

@@ -53,10 +53,10 @@ import app.kinderread.game.Mission
 import app.kinderread.game.MissionRun
 import app.kinderread.ui.theme.ReaderColors
 
-private val Good = Color(0xFF43A047)
+internal val Good = Color(0xFF43A047)
 
 @Composable
-private fun MissionScaffold(onHome: () -> Unit, title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun MissionScaffold(onHome: () -> Unit, title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -225,29 +225,29 @@ private fun ChoiceRow(run: MissionRun, cheering: Boolean, onPick: (ReadingCard) 
 
 @Composable
 fun CompleteScreen(screen: Screen.Complete, onPlayAgain: () -> Unit, onHome: () -> Unit) {
-    val run = screen.run
+    val mission = screen.mission
     val appear = remember { Animatable(0.2f) }
     LaunchedEffect(Unit) {
         appear.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
     }
-    MissionScaffold(onHome, run.mission.title) {
+    MissionScaffold(onHome, mission.title) {
         Column(
             Modifier.fillMaxSize().padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
             Text("🎉 Mission complete! 🎉", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Good)
-            Text("${run.mission.pupEmoji}${run.mission.victim}", fontSize = 72.sp)
+            Text("${mission.pupEmoji}${mission.victim}", fontSize = 72.sp)
             Text(
-                "You helped ${run.mission.pup} save the day!",
+                "You helped ${mission.pup} save the day!",
                 fontSize = 22.sp,
                 textAlign = TextAlign.Center,
                 color = ReaderColors.Word,
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(run.mission.badge, fontSize = 96.sp, modifier = Modifier.scale(appear.value))
+                Text(mission.badge, fontSize = 96.sp, modifier = Modifier.scale(appear.value))
                 if (screen.newBadge) Text("New badge!", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                StarRow(run.stars, size = 44)
+                StarRow(screen.stars, size = 44)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

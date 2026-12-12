@@ -6,10 +6,13 @@ import androidx.lifecycle.viewModelScope
 import app.kinderread.data.Deck
 import app.kinderread.data.Decks
 import app.kinderread.data.ReadingCard
+import app.kinderread.game.BuildRun
 import app.kinderread.game.Mission
+import app.kinderread.game.MissionKind
 import app.kinderread.game.MissionRun
 import app.kinderread.game.Missions
 import app.kinderread.game.ProgressStore
+import app.kinderread.game.Tile
 import app.kinderread.speech.Speaker
 import app.kinderread.speech.SpeechState
 import kotlinx.coroutines.Job
@@ -25,7 +28,8 @@ sealed interface Screen {
     data object Practice : Screen
     data class Briefing(val mission: Mission) : Screen
     data object Playing : Screen
-    data class Complete(val run: MissionRun, val newBadge: Boolean) : Screen
+    data object Building : Screen
+    data class Complete(val mission: Mission, val stars: Int, val newBadge: Boolean) : Screen
 }
 
 /** Survives screen rotation so speech isn't restarted and the chosen deck is kept. */
@@ -52,6 +56,9 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     private val _run = MutableStateFlow<MissionRun?>(null)
     val run: StateFlow<MissionRun?> = _run.asStateFlow()
 
+    private val _buildRun = MutableStateFlow<BuildRun?>(null)
+    val buildRun: StateFlow<BuildRun?> = _buildRun.asStateFlow()
+
     /** True while the "Yes!" cheer plays, before the next word appears. Picks are ignored then. */
     private val _cheering = MutableStateFlow(false)
     val cheering: StateFlow<Boolean> = _cheering.asStateFlow()
@@ -64,6 +71,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         _cheering.value = false
         speaker.stop()
         _run.value = null
+        _buildRun.value = null
         _screen.value = Screen.Home
     }
 
@@ -95,9 +103,18 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startMission(mission: Mission) {
         speaker.stop()
-        _run.value = MissionRun.start(mission)
+        cheerJob?.cancel()
         _cheering.value = false
-        _screen.value = Screen.Playing
+        when (mission.kind) {
+            MissionKind.MATCH -> {
+                _run.value = MissionRun.start(mission)
+                _screen.value = Screen.Playing
+            }
+            MissionKind.BUILD -> {
+                _buildRun.value = BuildRun.start(mission)
+                _screen.value = Screen.Building
+            }
+        }
     }
 
     fun pick(choice: ReadingCard) {
@@ -115,16 +132,46 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
             val next = run.advance()
             _run.value = next
             _cheering.value = false
-            if (next.finished) finish(next)
+            if (next.finished) finish(next.mission, next.stars)
         }
     }
 
-    private fun finish(run: MissionRun) {
-        val before = _stars.value[run.mission.id] ?: 0
-        progress.record(run.mission.id, run.stars)
+    /** Tap a letter tile in a fix-it mission. The right tile flies into the next slot and says its sound. */
+    fun tapTile(tile: Tile) {
+        val run = _buildRun.value ?: return
+        if (_cheering.value || run.finished) return
+        val round = run.current ?: return
+        if (!run.fits(tile)) {
+            if (tile.id !in run.used) {
+                _buildRun.value = run.tapWrong(tile)
+                speaker.sayText("Try again!")
+            }
+            return
+        }
+        val slot = run.nextSlot
+        val placed = run.place(tile)
+        _buildRun.value = placed
+        if (!placed.wordComplete) {
+            speaker.sayPart(round.word, slot)
+            return
+        }
+        _cheering.value = true
+        speaker.soundOut(round.word)
+        cheerJob = viewModelScope.launch {
+            delay(BUILD_CHEER_MS)
+            val next = placed.advance()
+            _buildRun.value = next
+            _cheering.value = false
+            if (next.finished) finish(next.mission, next.stars)
+        }
+    }
+
+    private fun finish(mission: Mission, stars: Int) {
+        val before = _stars.value[mission.id] ?: 0
+        progress.record(mission.id, stars)
         _stars.value = progress.allStars()
-        _screen.value = Screen.Complete(run, newBadge = before == 0)
-        speaker.sayText("Mission complete! You helped ${run.mission.pup} save the day!")
+        _screen.value = Screen.Complete(mission, stars, newBadge = before == 0)
+        speaker.sayText("Mission complete! You helped ${mission.pup} save the day!")
     }
 
     override fun onCleared() {
@@ -133,5 +180,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val CHEER_MS = 1400L
+        /** Long enough for "c… a… t… cat" to play before the next word. */
+        const val BUILD_CHEER_MS = 3200L
     }
 }

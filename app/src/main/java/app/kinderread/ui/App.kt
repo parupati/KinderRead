@@ -24,9 +24,10 @@ fun KinderReadApp(viewModel: ReaderViewModel) {
             onHome = viewModel::goHome,
         )
         Screen.Playing -> PlayingScreen(viewModel)
+        Screen.Building -> BuildScreen(viewModel)
         is Screen.Complete -> CompleteScreen(
             screen = s,
-            onPlayAgain = { viewModel.startMission(s.run.mission) },
+            onPlayAgain = { viewModel.startMission(s.mission) },
             onHome = viewModel::goHome,
         )
     }

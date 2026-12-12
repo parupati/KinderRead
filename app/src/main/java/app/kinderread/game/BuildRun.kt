@@ -1,0 +1,89 @@
+package app.kinderread.game
+
+import app.kinderread.data.Phonics
+import app.kinderread.data.ReadingCard
+import kotlin.random.Random
+
+/** A letter tile the child can tap. [id] tells two tiles with the same letter apart. */
+data class Tile(val id: Int, val letters: String)
+
+/** One word to build: its letter groups go into the slots in order. */
+data class BuildRound(val word: ReadingCard, val tiles: List<Tile>) {
+    val slots: List<String> get() = word.parts.map { it.display }
+}
+
+/**
+ * A fix-it mission being played: for each word, tap the letter tiles in order to spell it.
+ * Immutable: every tap returns a new run.
+ */
+data class BuildRun(
+    val mission: Mission,
+    val rounds: List<BuildRound>,
+    val roundIndex: Int = 0,
+    /** How many slots of the current word are filled. */
+    val filled: Int = 0,
+    /** Tiles already placed in the current word. */
+    val used: Set<Int> = emptySet(),
+    /** Tiles tapped wrongly for the slot being filled; cleared once that slot is filled. */
+    val wrongTaps: Set<Int> = emptySet(),
+    val mistakes: Int = 0,
+) {
+    val finished: Boolean get() = roundIndex >= rounds.size
+    val current: BuildRound? get() = rounds.getOrNull(roundIndex)
+    val wordComplete: Boolean get() = current?.let { filled >= it.slots.size } ?: false
+
+    /** Planks laid so far, counting the word just completed. */
+    val progress: Float get() =
+        (roundIndex + if (wordComplete) 1 else 0).toFloat() / rounds.size
+
+    val stars: Int get() = starsFor(mistakes)
+
+    /** True if [tile] is the letter group the next empty slot needs. */
+    fun fits(tile: Tile): Boolean {
+        val round = current ?: return false
+        return !wordComplete && tile.id !in used && round.slots[filled] == tile.letters
+    }
+
+    /** Index of the slot that [tile] would fill, for playing that letter's sound. */
+    val nextSlot: Int get() = filled
+
+    fun place(tile: Tile): BuildRun =
+        if (!fits(tile)) this else copy(filled = filled + 1, used = used + tile.id, wrongTaps = emptySet())
+
+    /** A wrong tile counts once per slot, so tapping the same wrong one again isn't punished. */
+    fun tapWrong(tile: Tile): BuildRun =
+        if (tile.id in wrongTaps || tile.id in used) this
+        else copy(mistakes = mistakes + 1, wrongTaps = wrongTaps + tile.id)
+
+    fun advance(): BuildRun =
+        if (finished) this
+        else copy(roundIndex = roundIndex + 1, filled = 0, used = emptySet(), wrongTaps = emptySet())
+
+    companion object {
+        const val ROUNDS = 5
+        const val EXTRA_TILES = 2
+
+        private val SHORT_VOWELS = listOf("a", "e", "i", "o", "u")
+        private val CONSONANTS = listOf("b", "c", "d", "f", "g", "h", "j", "l", "m", "n", "p", "r", "s", "t", "v", "w")
+
+        fun start(mission: Mission, random: Random = Random.Default): BuildRun {
+            val rounds = mission.words.shuffled(random).take(ROUNDS).map { roundFor(it, random) }
+            return BuildRun(mission, rounds)
+        }
+
+        /**
+         * The word's own letter groups plus two decoys: a different vowel (to practise
+         * hearing the middle sound) and a consonant that isn't in the word.
+         */
+        fun roundFor(word: ReadingCard, random: Random): BuildRound {
+            val needed = word.parts.map { it.display }
+            val vowel = SHORT_VOWELS.filter { it !in needed }.random(random)
+            val consonant = CONSONANTS.filter { it !in needed }.random(random)
+            val letters = (needed + vowel + consonant).shuffled(random)
+            return BuildRound(word, letters.mapIndexed { i, l -> Tile(i, l) })
+        }
+
+        /** Whether [letters] is a vowel sound, for colouring the tile. */
+        fun isVowel(letters: String) = Phonics.isVowel(letters)
+    }
+}
