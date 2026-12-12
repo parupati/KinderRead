@@ -8,6 +8,7 @@ import app.kinderread.data.Decks
 import app.kinderread.data.ReadingCard
 import app.kinderread.data.phonicsCard
 import app.kinderread.game.BuildRun
+import app.kinderread.game.GameSection
 import app.kinderread.game.Mission
 import app.kinderread.game.MissionKind
 import app.kinderread.game.MissionRun
@@ -15,6 +16,7 @@ import app.kinderread.game.Missions
 import app.kinderread.game.ProgressStore
 import app.kinderread.game.Tile
 import app.kinderread.game.TraceRun
+import app.kinderread.game.toggle
 import app.kinderread.speech.Speaker
 import app.kinderread.speech.SpeechState
 import kotlinx.coroutines.Job
@@ -57,6 +59,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     /** Best stars per mission id; 0 means no badge yet. */
     val stars: StateFlow<Map<String, Int>> = _stars.asStateFlow()
 
+    private val _openSections = MutableStateFlow<Set<GameSection>>(emptySet())
+    /** Games opened on Rescue HQ. All start closed so the list stays short. */
+    val openSections: StateFlow<Set<GameSection>> = _openSections.asStateFlow()
+
     private val _run = MutableStateFlow<MissionRun?>(null)
     val run: StateFlow<MissionRun?> = _run.asStateFlow()
 
@@ -91,6 +97,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun openPupHouse() {
         speaker.stop()
         _screen.value = Screen.PupHouse
+    }
+
+    fun toggleSection(section: GameSection) {
+        _openSections.value = _openSections.value.toggle(section)
     }
 
     fun openMission(mission: Mission) {
