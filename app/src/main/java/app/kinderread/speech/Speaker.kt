@@ -7,6 +7,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import app.kinderread.data.CardKind
+import app.kinderread.data.Part
 import app.kinderread.data.ReadingCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +45,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     @Volatile private var plan: Map<String, Highlight> = emptyMap()
     private val followCount = AtomicInteger(0)
     @Volatile private var lastId: String? = null
+    @Volatile private var loadedClips: Set<String> = emptySet()
 
     private val listener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String) {
@@ -65,7 +67,8 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    private val tts = TextToSpeech(context.applicationContext, this)
+    private val appContext = context.applicationContext
+    private val tts = TextToSpeech(appContext, this)
 
     override fun onInit(status: Int) {
         if (status != TextToSpeech.SUCCESS) {
@@ -78,6 +81,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
             langResult != TextToSpeech.LANG_NOT_SUPPORTED
         tts.setSpeechRate(SPEECH_RATE)
         tts.setOnUtteranceProgressListener(listener)
+        loadClips()
         _state.update {
             it.copy(status = if (ready) SpeakerStatus.READY else SpeakerStatus.NEEDS_VOICE_DATA)
         }
@@ -89,7 +93,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     /** Say one letter group / word of the card. */
     fun sayPart(card: ReadingCard, index: Int) {
         val part = card.parts.getOrNull(index) ?: return
-        speak(listOf(Step.Say(part.spoken, Highlight.PartAt(index))))
+        speak(listOf(say(part, Highlight.PartAt(index))))
     }
 
     /**
@@ -111,7 +115,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     fun soundOut(card: ReadingCard) {
         val gap = if (card.kind == CardKind.SENTENCE) WORD_GAP_MS else SOUND_GAP_MS
         val steps = card.parts.flatMapIndexed { i, part ->
-            listOf(Step.Say(part.spoken, Highlight.PartAt(i)), Step.Pause(gap))
+            listOf(say(part, Highlight.PartAt(i)), Step.Pause(gap))
         } + Step.Pause(BEFORE_WHOLE_MS) + Step.Say(card.text, Highlight.Whole)
         speak(steps)
     }
@@ -139,18 +143,41 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
         steps.zip(ids).forEachIndexed { i, (step, id) ->
             val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             when (step) {
-                is Step.Say -> tts.speak(step.text, mode, null, id)
+                is Step.Say -> if (step.clip != null) {
+                    tts.playEarcon(earconName(step.clip), mode, null, id)
+                } else {
+                    tts.speak(step.text, mode, null, id)
+                }
                 is Step.Pause -> tts.playSilentUtterance(step.millis, mode, id)
             }
         }
     }
+
+    /**
+     * Registers the recorded letter sounds with the speech engine, so they play in the same
+     * queue as speech and report start/done like any other utterance.
+     */
+    private fun loadClips() {
+        loadedClips = PhonicsClips.byKey.filter { (key, resId) ->
+            tts.addEarcon(earconName(key), appContext.packageName, resId) == TextToSpeech.SUCCESS
+        }.keys
+        if (loadedClips.size < PhonicsClips.byKey.size) {
+            Log.w(TAG, "Only ${loadedClips.size} of ${PhonicsClips.byKey.size} phonics clips loaded")
+        }
+    }
+
+    /** Play the part's recorded sound when there is one, otherwise speak its text. */
+    private fun say(part: Part, highlight: Highlight) =
+        Step.Say(part.spoken, highlight, clip = part.clip?.takeIf { it in loadedClips })
+
+    private fun earconName(key: String) = "[phonics_$key]"
 
     private fun setHighlight(h: Highlight) {
         mainHandler.post { _state.update { it.copy(highlight = h) } }
     }
 
     private sealed interface Step {
-        data class Say(val text: String, val highlight: Highlight) : Step
+        data class Say(val text: String, val highlight: Highlight, val clip: String? = null) : Step
         data class Pause(val millis: Long) : Step
     }
 

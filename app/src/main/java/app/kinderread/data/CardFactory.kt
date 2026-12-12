@@ -10,7 +10,7 @@ fun phonicsCard(spelled: String, picture: String): ReadingCard {
         text = graphemes.joinToString(""),
         picture = picture,
         kind = CardKind.PHONICS,
-        parts = graphemes.map { Part(it, Phonics.soundOf(it), Phonics.isVowel(it)) },
+        parts = graphemes.map { Part(it, Phonics.soundOf(it), Phonics.isVowel(it), Phonics.clipOf(it)) },
     )
 }
 
