@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,7 +58,12 @@ import app.kinderread.ui.theme.ReaderColors
 internal val Good = Color(0xFF43A047)
 
 @Composable
-internal fun MissionScaffold(onHome: () -> Unit, title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun MissionScaffold(
+    onHome: () -> Unit,
+    title: String,
+    backIcon: String = "⬅️",
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -65,7 +72,10 @@ internal fun MissionScaffold(onHome: () -> Unit, title: String, content: @Compos
             .padding(horizontal = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onHome) { Text("🏠", fontSize = 28.sp) }
+            TextButton(
+                onClick = onHome,
+                modifier = Modifier.semantics { contentDescription = "Back" },
+            ) { Text(backIcon, fontSize = 28.sp) }
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = ReaderColors.Word)
         }
         content()
@@ -107,7 +117,7 @@ fun PlayingScreen(viewModel: ReaderViewModel) {
     val r = run ?: return
     val round = r.current ?: return
 
-    MissionScaffold(viewModel::goHome, r.mission.title) {
+    MissionScaffold(viewModel::goBack, r.mission.title) {
         RescueTrack(r, cheering)
         Text(
             "Word ${r.roundIndex + 1} of ${r.rounds.size}",
@@ -224,19 +234,20 @@ private fun ChoiceRow(run: MissionRun, cheering: Boolean, onPick: (ReadingCard) 
 }
 
 @Composable
-fun CompleteScreen(screen: Screen.Complete, onPlayAgain: () -> Unit, onHome: () -> Unit) {
+fun CompleteScreen(screen: Screen.Complete, onPlayAgain: () -> Unit, onNext: (Mission) -> Unit, onBack: () -> Unit, onPop: () -> Unit) {
     val mission = screen.mission
     val appear = remember { Animatable(0.2f) }
     LaunchedEffect(Unit) {
         appear.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
     }
-    MissionScaffold(onHome, mission.title) {
+    Box(Modifier.fillMaxSize()) {
+    MissionScaffold(onBack, mission.title) {
         Column(
             Modifier.fillMaxSize().padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Text("🎉 Mission complete! 🎉", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Good)
+            Text("🎉 Chapter done! 🎉", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Good)
             Text("${mission.pupEmoji}${mission.victim}", fontSize = 72.sp)
             Text(
                 "You helped ${mission.pup} save the day!",
@@ -250,16 +261,25 @@ fun CompleteScreen(screen: Screen.Complete, onPlayAgain: () -> Unit, onHome: () 
                 StarRow(screen.stars, size = 44)
             }
             Spacer(Modifier.height(8.dp))
+            val next = screen.nextChapter
+            if (next != null) {
+                Button(
+                    onClick = { onNext(next) },
+                    modifier = Modifier.fillMaxWidth().scale(bounce()),
+                    colors = ButtonDefaults.buttonColors(containerColor = ReaderColors.Primary),
+                    contentPadding = PaddingValues(20.dp),
+                ) { Text("➡️  Next chapter", fontSize = 24.sp) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = onPlayAgain, contentPadding = PaddingValues(16.dp)) {
                     Text("🔁 Play again", fontSize = 20.sp)
                 }
-                Button(
-                    onClick = onHome,
-                    colors = ButtonDefaults.buttonColors(containerColor = ReaderColors.Primary),
-                    contentPadding = PaddingValues(16.dp),
-                ) { Text("🏠 Back to HQ", fontSize = 20.sp) }
+                FilledTonalButton(onClick = onBack, contentPadding = PaddingValues(16.dp)) {
+                    Text("📖 Story", fontSize = 20.sp)
+                }
             }
         }
+    }
+    ChapterBalloons(onPop)
     }
 }

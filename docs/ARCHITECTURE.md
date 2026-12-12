@@ -5,7 +5,7 @@ It is also a **health check**: every diagram and rule below states something tha
 true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
 If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
 
-Last verified against `main`: 2026-12-12 (commit `d78b456`).
+Last verified against branch `claude/story-mode`: 2026-12-12 (story mode, not on `main` yet).
 
 ---
 
@@ -50,7 +50,8 @@ Kotlin + Jetpack Compose, one activity, one ViewModel, no dependency-injection f
 flowchart TB
     subgraph ui [ui/ : Jetpack Compose screens]
         App[App.kt<br/>screen switch + Back]
-        Home[HomeScreen<br/>Rescue HQ]
+        Home[HomeScreen<br/>Rescue HQ story map]
+        StoryUI[StoryScreens + Balloons<br/>story page, party]
         Reader[ReaderScreen + WordCard<br/>Practice decks]
         Mission[MissionScreens<br/>briefing, match, complete]
         Build[BuildScreen<br/>fix-it tiles]
@@ -62,6 +63,7 @@ flowchart TB
 
     subgraph game [game/ : pure game logic]
         Missions[Missions<br/>15 missions]
+        Stories[Stories<br/>5 stories x 3 chapters]
         MissionRun[MissionRun]
         BuildRun[BuildRun]
         TraceRun[TraceRun + TraceGrader]
@@ -82,9 +84,10 @@ flowchart TB
     end
 
     Main[MainActivity] --> App
-    App --> Home & Reader & Mission & Build & Trace & House
+    App --> Home & StoryUI & Reader & Mission & Build & Trace & House
     ui --> VM
-    VM --> Missions & MissionRun & BuildRun & TraceRun & Store
+    VM --> Missions & Stories & MissionRun & BuildRun & TraceRun & Store
+    Stories --> Missions
     House --> PupHouse
     Missions --> Decks
     Decks --> Factory --> Phonics
@@ -108,25 +111,34 @@ stateDiagram-v2
     [*] --> Home: app opens
     Home --> Practice: Practice words
     Home --> PupHouse: Visit the pup house
-    Home --> Briefing: tap a mission (story is read aloud)
+    Home --> StoryPage: tap an open story (intro read aloud)
+    StoryPage --> Briefing: tap an open chapter / Play chapter N
     Briefing --> Playing: Start (MATCH)
     Briefing --> Building: Start (BUILD)
     Briefing --> Tracing: Start (TRACE)
     Playing --> Complete: 5 words done
     Building --> Complete: 5 words built
     Tracing --> Complete: 5 letters traced
-    Complete --> Briefing: Play again
-    Complete --> Home
+    Playing --> StoryComplete: story finished
+    Building --> StoryComplete: story finished
+    Tracing --> StoryComplete: story finished
+    Complete --> Briefing: Next chapter / Play again
+    Complete --> StoryPage: Story / Back
+    StoryComplete --> StoryPage: Next story
+    StoryComplete --> Home: Stories / Back
+    StoryPage --> Home: Back
     Practice --> Home: Back
     PupHouse --> Home: Back
-    Briefing --> Home: Back
-    Playing --> Home: Back (run discarded)
-    Building --> Home: Back (run discarded)
-    Tracing --> Home: Back (run discarded)
+    Briefing --> StoryPage: Back
+    Playing --> StoryPage: Back (run discarded)
+    Building --> StoryPage: Back (run discarded)
+    Tracing --> StoryPage: Back (run discarded)
 ```
 
-The system Back gesture always returns to Rescue HQ (`ui/App.kt`). Leaving mid-mission throws
-the run away and saves nothing. Speech stops whenever the app goes to the background
+Back goes from a chapter to its story page and from everywhere else to Rescue HQ
+(`ReaderViewModel.goBack`). Leaving mid-chapter throws the run away and saves nothing.
+Story and chapter locks, the next chapter and the balloon party are worked out from the saved
+stars (`game/Stories.kt`: `StoryProgress`, `Stories.earnsParty`), so story mode stores nothing new. Speech stops whenever the app goes to the background
 (`MainActivity.onStop`).
 
 ---
@@ -177,13 +189,16 @@ sequenceDiagram
     alt wrong
         Run-->>VM: mistakes + 1 (once per wrong choice)
         VM-->>Child: "Try again!"
+    else 4th wrong tap on one word (build only)
+        Run-->>VM: showHint, hintTile
+        VM-->>Child: right tile glows, "Here's a hint! Find" + letter sound
     else right
         VM-->>Child: cheer, then next word
     end
     Note over VM,Run: after 5 rounds the run is finished
     VM->>Store: record(missionId, stars)
     Store->>P: putInt("stars_<missionId>", max(old, new))
-    VM-->>Child: Complete screen, badge, stars
+    VM-->>Child: Chapter done (Next chapter), or the balloon party if the story is finished
 ```
 
 Stars: match and fix-it missions give 3 stars for no slips, 2 for one or two, 1 otherwise
@@ -305,8 +320,8 @@ flowchart LR
     phone -->|person approves| main[Push to main]
 ```
 
-Unit tests (JUnit, JVM only) live in `app/src/test`: 37 tests covering card building, decks,
-phonics clip mapping, mission rounds, fix-it rounds and trace grading.
+Unit tests (JUnit, JVM only) live in `app/src/test`: 54 tests covering card building, decks,
+phonics clip mapping, mission rounds, fix-it rounds and hints, stories and trace grading.
 
 ---
 
@@ -346,7 +361,7 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rlE "^import android" app/src/main/java/app/kinderread/data app/src/main/java/app/kinderread/game
    ```
-8. **Unit tests pass** on the PC (37 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
+8. **Unit tests pass** on the PC (54 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
    ```powershell
    .\gradlew.bat testDebugUnitTest
    ```

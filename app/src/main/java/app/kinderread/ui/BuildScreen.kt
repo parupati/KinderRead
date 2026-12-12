@@ -56,7 +56,7 @@ fun BuildScreen(viewModel: ReaderViewModel) {
     val r = run ?: return
     val round = r.current ?: return
 
-    MissionScaffold(viewModel::goHome, r.mission.title) {
+    MissionScaffold(viewModel::goBack, r.mission.title) {
         RepairTrack(r)
         Column(
             Modifier.fillMaxWidth().weight(1f).padding(bottom = 16.dp),
@@ -78,10 +78,14 @@ fun BuildScreen(viewModel: ReaderViewModel) {
             }
             Slots(r, cheering, speech.highlight)
             Text(
-                if (cheering) "You built it!" else "Tap the letters in order!",
+                when {
+                    cheering -> "You built it!"
+                    r.showHint -> "Psst! Tap the glowing letter ✨"
+                    else -> "Tap the letters in order!"
+                },
                 fontSize = 20.sp,
                 color = if (cheering) Good else ReaderColors.Word,
-                fontWeight = if (cheering) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (cheering || r.showHint) FontWeight.Bold else FontWeight.Normal,
             )
             TileTray(r, cheering, viewModel::tapTile)
         }
@@ -165,6 +169,7 @@ private fun TileTray(run: BuildRun, cheering: Boolean, onTap: (Tile) -> Unit) {
             for (x in listOf(-18f, 18f, -12f, 12f, -6f, 0f)) shake.animateTo(x, tween(45))
         }
     }
+    val glow = bounce()
     FlowRow(
         Modifier.fillMaxWidth().graphicsLayer { translationX = shake.value },
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -173,6 +178,8 @@ private fun TileTray(run: BuildRun, cheering: Boolean, onTap: (Tile) -> Unit) {
         round.tiles.forEach { tile ->
             val used = tile.id in run.used
             val wrong = tile.id in run.wrongTaps
+            // After four wrong taps on a word, the right tile glows and bounces as a hint.
+            val hinted = !cheering && tile.id == run.hintTile?.id
             Card(
                 onClick = { onTap(tile) },
                 enabled = !used && !cheering,
@@ -180,10 +187,17 @@ private fun TileTray(run: BuildRun, cheering: Boolean, onTap: (Tile) -> Unit) {
                     .widthIn(min = 72.dp)
                     .height(80.dp)
                     // A placed tile leaves an empty space so the others don't jump around.
-                    .alpha(if (used) 0f else if (wrong) 0.35f else 1f),
+                    .alpha(if (used) 0f else if (wrong) 0.35f else 1f)
+                    .then(
+                        if (hinted) {
+                            Modifier.scale(glow * 1.08f).border(5.dp, ReaderColors.Primary, RoundedCornerShape(18.dp))
+                        } else {
+                            Modifier
+                        },
+                    ),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFFE0B2),
+                    containerColor = if (hinted) ReaderColors.Glow else Color(0xFFFFE0B2),
                     disabledContainerColor = Color(0xFFFFE0B2),
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),

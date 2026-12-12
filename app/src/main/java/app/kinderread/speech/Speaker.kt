@@ -99,6 +99,12 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
         speak(listOf(say(part, Highlight.PartAt(index))))
     }
 
+    /** A gentle hint in the spelling game: "Here's a hint! Find…" then the next letter's sound. */
+    fun sayHint(card: ReadingCard, index: Int) {
+        val part = card.parts.getOrNull(index) ?: return
+        speak(listOf(Step.Say("Here's a hint! Find", Highlight.None), say(part, Highlight.PartAt(index))))
+    }
+
     /**
      * Queue one word after whatever is already playing, without cutting it off.
      * Used while the child slides a finger along a sentence: the first word goes

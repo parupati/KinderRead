@@ -2,6 +2,7 @@ package app.kinderread.game
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -67,5 +68,70 @@ class BuildRunTest {
         assertEquals(1, run.filled)
         assertTrue(run.wrongTaps.isEmpty())
         assertFalse("a placed tile can't be used again", run.fits(right))
+    }
+
+    private fun wrongTile(run: BuildRun): Tile {
+        val round = run.current!!
+        return round.tiles.first { it.letters != round.slots[run.filled] && it.id !in run.used }
+    }
+
+    @Test
+    fun noHintBeforeFourWrongTaps() {
+        var run = BuildRun.start(mission, Random(6))
+        repeat(BuildRun.HINT_AFTER - 1) { run = run.tapWrong(wrongTile(run)) }
+        assertFalse(run.showHint)
+        assertNull(run.hintTile)
+    }
+
+    @Test
+    fun fourWrongTapsShowTheNextRightTile() {
+        var run = BuildRun.start(mission, Random(7))
+        // Tapping the same wrong tile again still counts towards the hint, but only one star mistake.
+        val wrong = wrongTile(run)
+        repeat(BuildRun.HINT_AFTER) { run = run.tapWrong(wrong) }
+        assertTrue(run.showHint)
+        assertEquals(1, run.mistakes)
+        val hint = run.hintTile!!
+        assertTrue(run.fits(hint))
+        assertEquals(run.current!!.slots[0], hint.letters)
+    }
+
+    @Test
+    fun hintFollowsTheNextSlotUntilTheWordIsBuilt() {
+        var run = BuildRun.start(mission, Random(8))
+        repeat(BuildRun.HINT_AFTER) { run = run.tapWrong(wrongTile(run)) }
+        val slots = run.current!!.slots
+        slots.indices.forEach { i ->
+            val hint = run.hintTile!!
+            assertEquals(slots[i], hint.letters)
+            run = run.place(hint)
+        }
+        assertTrue(run.wordComplete)
+        assertFalse(run.showHint)
+        assertNull(run.hintTile)
+    }
+
+    @Test
+    fun nextWordStartsWithoutAHint() {
+        var run = BuildRun.start(mission, Random(9))
+        repeat(BuildRun.HINT_AFTER) { run = run.tapWrong(wrongTile(run)) }
+        while (!run.wordComplete) run = run.place(run.hintTile!!)
+        run = run.advance()
+        assertEquals(0, run.wordWrongTaps)
+        assertFalse(run.showHint)
+    }
+
+    @Test
+    fun rightOrUsedTilesAndFinishedRunsDoNotCountAsWrong() {
+        var run = BuildRun.start(mission, Random(10))
+        val round = run.current!!
+        val right = round.tiles.first { it.letters == round.slots[0] }
+        assertEquals(run, run.tapWrong(right))
+        run = run.place(right)
+        assertEquals(run, run.tapWrong(right))
+        val done = BuildRun(mission, rounds = emptyList())
+        assertTrue(done.finished)
+        assertEquals(done, done.tapWrong(right))
+        assertNull(done.hintTile)
     }
 }

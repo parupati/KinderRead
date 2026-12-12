@@ -98,7 +98,7 @@ fun TraceScreen(viewModel: ReaderViewModel) {
     // Say the letter's sound each time a new letter comes up.
     LaunchedEffect(r.index) { viewModel.sayLetter(letter) }
 
-    MissionScaffold(viewModel::goHome, r.mission.title) {
+    MissionScaffold(viewModel::goBack, r.mission.title) {
         PowerMeter(r, cheering)
         // key(): every letter gets a fresh, empty tracing pad.
         androidx.compose.runtime.key(r.index) {

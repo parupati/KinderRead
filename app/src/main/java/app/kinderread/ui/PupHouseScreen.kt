@@ -48,7 +48,7 @@ fun PupHouseScreen(viewModel: ReaderViewModel) {
     val unlocked = PupHouse.unlockedTreats(stars)
     val next = PupHouse.nextTreat(stars)
 
-    MissionScaffold(viewModel::goHome, "🏡 Pup house") {
+    MissionScaffold(viewModel::goBack, "🏡 Pup house", backIcon = "🏠") {
         LazyColumn(
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

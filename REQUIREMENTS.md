@@ -27,10 +27,12 @@ Last updated: 2026-12-12.
 | Id | Requirement | Status |
 |----|-------------|--------|
 | H-1 | The app opens at Rescue HQ. | Done |
-| H-2 | Rescue HQ shows the badge shelf, a "Visit the pup house" button, the three mission groups (Rescue, Fix-it, Power-up) and a "Practice words" button. | Done |
-| H-3 | Each mission card shows its pup, title and best stars so far. | Done |
-| H-4 | System Back from any screen returns to Rescue HQ. Leaving mid-mission discards that run. | Done |
-| H-5 | Mission group headers on Rescue HQ can be expanded and collapsed. | Pending (committed on the PC, not pushed yet) |
+| H-2 | Rescue HQ shows the badge shelf, a "Visit the pup house" button, the three mission groups (Rescue, Fix-it, Power-up) and a "Practice words" button. | Removed (replaced by H-6) |
+| H-3 | Each mission card shows its pup, title and best stars so far. | Removed (chapter cards in ST-2 show this) |
+| H-4 | System Back from any screen returns to Rescue HQ. Leaving mid-mission discards that run. | Removed (replaced by H-7) |
+| H-5 | Mission group headers on Rescue HQ can be expanded and collapsed. | Removed (never reached `main`; replaced by story mode) |
+| H-6 | Rescue HQ is a story map: the five story cards (each showing its chapter badges), then "Pup house" and "Practice" buttons. The story to play next bounces. | Pending |
+| H-7 | Back from a chapter (briefing, game or Chapter done) returns to its story page; Back from a story page, the story party, Practice or the pup house returns to Rescue HQ. Leaving mid-chapter discards that run. | Pending |
 
 ## 3. Practice (word and sentence cards)
 
@@ -48,6 +50,16 @@ Last updated: 2026-12-12.
 | R-10 | If no English voice is installed, a banner explains it and offers to open the voice installer. | Done |
 | R-11 | Speech stops when the app goes to the background. | Done |
 
+## 3a. Story mode
+
+| Id | Requirement | Status |
+|----|-------------|--------|
+| ST-1 | Five stories (`game/Stories.kt`), one per phonics deck: Busy rescue day (short a), Trouble on the farm (short i), Rocks on the road (short o), The stormy night (short u & e), Sea and sky (sh ch th ee). Every mission is a chapter of exactly one story. | Pending |
+| ST-2 | Each story has three chapters in order: trace the letters (power-up), read the words (rescue), build the words (fix-it). The story page reads the intro aloud, shows the chapters as a path with stars, and a big "Play chapter N" button. | Pending |
+| ST-3 | Chapters open in order and stories open in order (the first story is always open). Tapping a locked one says kindly what to finish first. Finished chapters can be replayed. Progress is worked out from the saved stars, so nothing new is stored. | Pending |
+| ST-4 | The Chapter done screen has a bouncing "Next chapter" button, "Play again" and "Story", and a few balloons to pop. | Pending |
+| ST-5 | Finishing a story (the first time, in any order, or replaying its last chapter) opens a balloon party: balloons float up, a tap pops one with a bang and a spoken "Pop!", popped balloons come back, a counter shows how many were popped, the happy ending is read aloud, and "Next story" / "Stories" buttons. Balloons are drawn shapes, no image or sound files. | Pending |
+
 ## 4. Missions (games)
 
 All missions star our own Rescue Crew (see section 6), have a short spoken story on a briefing
@@ -63,13 +75,14 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | M-6 | Stars for tracing: 3 at average neatness >= 0.92, 2 at >= 0.85, otherwise 1. | Done |
 | M-7 | Correct answers get a spoken cheer; taps during the cheer are ignored. | Done |
 | M-8 | "Play again" from the Complete screen restarts the same mission with new random words. | Done |
+| M-9 | Build-a-word hint: after 4 wrong taps on one word (repeats count, so a stuck child always gets help), the right tile glows and bounces, the prompt says "Psst! Tap the glowing letter", and the voice says "Here's a hint! Find" plus the letter's sound. The hint follows each next slot until the word is built and resets on the next word. The hint doesn't change stars (M-5 still counts each wrong tile once). | Pending |
 
 ## 5. Progress, badges and pup house
 
 | Id | Requirement | Status |
 |----|-------------|--------|
 | B-1 | The best stars per mission are saved on the phone and survive restarts. A worse score never lowers the best. | Done |
-| B-2 | The badge shelf on Rescue HQ shows each earned badge. | Done |
+| B-2 | The badge shelf on Rescue HQ shows each earned badge. | Removed (each story card shows its earned badges, H-6) |
 | B-3 | Pup house: a pup moves in after the child finishes any mission with that pup. Tapping a pup plays its hello line. | Done |
 | B-4 | Total stars unlock treats at 3, 6, 10, 15, 20, 26, 33 and 40 stars (bone, ball, food bowl, teddy, comfy bed, bow, crown, trophy), and the next treat to aim for is shown. | Done |
 
@@ -100,7 +113,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (37 today). Tests pass before any push to `main`. | Done |
+| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (54 today). Tests pass before any push to `main`. | Done |
 | Q-2 | Each change is tested by the person on a real phone using a debug APK delivered in the project chat. | Done |
 | Q-3 | `REQUIREMENTS.md` and `docs/ARCHITECTURE.md` are updated in the same commit as the code change. | Done |
 
@@ -111,4 +124,5 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | Date | Change |
 |------|--------|
 | 2026-12-12 | First version, written from the code on `main` (`d78b456`): practice decks, swipe-to-read, recorded phonics, rescue, fix-it and power-up missions, badges, pup house. Added H-5 as pending. |
+| 2026-12-12 | Story mode (ST-1 to ST-5) with balloon party, build-a-word hint (M-9). Rescue HQ is now a story map (H-6, H-7); expand/collapse headers (H-5), mission groups (H-2, H-3), HQ badge shelf (B-2) and Back-always-home (H-4) removed. |
 | 2026-12-12 | CLAUDE.md now carries the senior designer and security-first rules, adapted to an offline kids app. Added S-9 (supply chain), a STRIDE threat model and health checks 10 and 11 in the architecture doc. |
