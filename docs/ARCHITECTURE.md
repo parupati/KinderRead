@@ -5,7 +5,7 @@ It is also a **health check**: every diagram and rule below states something tha
 true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
 If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
 
-Last verified against branch `claude/project-thread-7eay74`: 2026-12-13 (town map adventure, pick your pup, bonus parties, family-build pup names).
+Last verified against branch `claude/project-thread-7eay74`: 2026-12-13 (town map adventure, pick your pup, bonus parties, family-build pup names, sounds and background music).
 
 ---
 
@@ -68,6 +68,7 @@ flowchart TB
         Missions[Missions<br/>15 missions]
         Levels[TownMap<br/>5 neighbourhoods, 30 places]
         Bonus[NumberRun / CatchRun / PopRun]
+        Mix[SoundMix + BalloonRun<br/>music levels, 10/20 balloons]
         Crew[Crew<br/>pup names, one place]
         MissionRun[MissionRun]
         BuildRun[BuildRun]
@@ -86,12 +87,14 @@ flowchart TB
     subgraph speech [speech/]
         Speaker[Speaker<br/>wraps TextToSpeech]
         Clips[PhonicsClips<br/>32 res/raw .ogg]
+        Sounds[Sounds<br/>SoundPool pop + tune,<br/>looping MediaPlayer music]
     end
 
     Main[MainActivity] --> App
     App --> Pick & Map & Book & BonusUI & Reader & Mission & Build & Trace & House
     ui --> VM
-    VM --> Levels & Bonus & MissionRun & BuildRun & TraceRun & Store
+    VM --> Levels & Bonus & Mix & MissionRun & BuildRun & TraceRun & Store
+    VM --> Sounds
     Levels --> Missions --> Crew
     House --> PupHouse
     Missions --> Decks
@@ -106,6 +109,7 @@ flowchart TB
 | `ReaderViewModel` | The only place that holds screen state and talks to `Speaker` and `ProgressStore` | Survives rotation; one source of truth |
 | `ui/` | Draws state and forwards taps; no game rules | Rules stay testable |
 | `speech/Speaker` | The only user of `TextToSpeech` | Interrupted speech can't light up the wrong letter (generation counter) |
+| `speech/Sounds` | The only user of `SoundPool` and `MediaPlayer`; fades the music to whatever `SoundMix` says | Volume rules stay testable; a sound that fails to load is logged and skipped, never a crash |
 
 ---
 
@@ -245,6 +249,7 @@ This also keeps it simple to meet COPPA, GDPR-K and the Google Play Families pol
 |------|-------|-------------------|-----------|
 | Best stars per town place (`stars_town-<N>` ints, 0 to 3, N = 1 to 30). Class: Internal | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
 | Picked pup (`pup_index`, an int 0 to 6 into `Crew.all`; no name is stored). Class: Internal | Same file | Only through Android's own backup (see 5.4) | No: it is a game choice, not about the child |
+| Music switch (`music_on`, a boolean, default on). Class: Internal | Same file | Only through Android's own backup (see 5.4) | No: a grown-up's sound setting |
 | Current screen, deck, mission run | ViewModel memory | No | No |
 | Finger strokes while tracing | Compose memory, current letter only | No | No |
 | Text sent to speech | Fixed app content (words, stories, cheers) | Handed to the system TTS engine on the phone | No: the child never types or records anything |
@@ -293,6 +298,8 @@ flowchart LR
 | Prefs -> Android backup | Star counts copied to the parent's Google backup | Data is non-personal. See open item H1. |
 | Bundled audio | A clip with a licence that forbids paid use, or a clip that is a real person's voice | Single letters: nemophones, CC0. Letter teams (ai ee oa oo sh ch th ng): Phonics Studio takes from Apache-2.0 / MIT voice models, no cloned real voice. Each source and licence is listed in `tools/phonics/sources.json`. See H2. |
 | Pictures | Emoji drawn by the phone's font, no bundled third-party art | Keep it that way, or use art we own. |
+| Bundled sound effects | A sound copied from somewhere without a licence | `res/raw/sfx_pop.ogg` (bubble pop) and `sfx_success.ogg` (xylophone run) are our own, made by code (numpy synthesis), so we hold every right. |
+| Bundled music | A track whose licence forbids app use, needs a credit, or is redistributed as a file | `res/raw/music_town.ogg`: "Playful tropical jungle puzzle" marimba game music by Denis Pavlov, Pixabay ID 399759, chosen and uploaded by the person. Pixabay Content License: use in an app is allowed, no credit needed; it must not be sold or offered as a standalone file. Only the file format changed (MP3 to Ogg Vorbis). Re-check the licence page before a store release. |
 
 ### 5.4 Open items (known gaps)
 
@@ -361,9 +368,9 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rnE "java\.net|HttpURLConnection|URL\(|WebView" app/src/main/java
    ```
-4. **Only star counts and the picked pup are stored.** Expected: only the lines in `ProgressStore.kt` (stars and `pup_index`).
+4. **Only star counts, the picked pup and the music switch are stored.** Expected: only the lines in `ProgressStore.kt` (stars, `pup_index` and `music_on`).
    ```sh
-   grep -rnE "getSharedPreferences|putString|putInt|openFileOutput|androidx\.room|androidx\.datastore" app/src/main/java
+   grep -rnE "getSharedPreferences|putString|putInt|putBoolean|openFileOutput|androidx\.room|androidx\.datastore" app/src/main/java
    ```
 5. **No child input is captured.** Expected: no output.
    ```sh
@@ -377,7 +384,7 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rlE "^import android" app/src/main/java/app/kinderread/data app/src/main/java/app/kinderread/game
    ```
-8. **Unit tests pass** on the PC (60 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
+8. **Unit tests pass** on the PC (68 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
    ```powershell
    .\gradlew.bat testDebugUnitTest
    ```

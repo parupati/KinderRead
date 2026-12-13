@@ -14,17 +14,20 @@ import app.kinderread.game.CatchRun
 import app.kinderread.game.ChallengeLevel
 import app.kinderread.game.Level
 import app.kinderread.game.Mission
+import app.kinderread.game.MusicMood
 import app.kinderread.game.MissionKind
 import app.kinderread.game.MissionRun
 import app.kinderread.game.NumberRun
 import app.kinderread.game.PopRun
 import app.kinderread.game.ProgressStore
 import app.kinderread.game.PupHouse
+import app.kinderread.game.SoundMix
 import app.kinderread.game.Crew
 import app.kinderread.game.Pup
 import app.kinderread.game.Tile
 import app.kinderread.game.TownMap
 import app.kinderread.game.TraceRun
+import app.kinderread.speech.Sounds
 import app.kinderread.speech.Speaker
 import app.kinderread.speech.SpeechState
 import kotlinx.coroutines.Job
@@ -32,6 +35,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Which screen is showing. Kept here so rotation doesn't throw the child out of a place. */
@@ -65,6 +71,16 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     val speech: StateFlow<SpeechState> = speaker.state
 
     private val progress = ProgressStore(app)
+
+    private val sounds = Sounds(app)
+
+    private val _musicOn = MutableStateFlow(progress.musicOn())
+    /** The grown-up music switch in the town book. */
+    val musicOn: StateFlow<Boolean> = _musicOn.asStateFlow()
+
+    /** True while the success tune plays, so the music dips under it. */
+    private val _tunePlaying = MutableStateFlow(false)
+    private var successJob: Job? = null
 
     private val _pup = MutableStateFlow(progress.pup())
     /** The pup the child plays as, or null before one is picked. */
@@ -109,6 +125,21 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     val cheering: StateFlow<Boolean> = _cheering.asStateFlow()
     private var cheerJob: Job? = null
 
+    init {
+        // The music follows the screen, dips under every word and tune, and obeys the switch.
+        viewModelScope.launch {
+            combine(_screen, speaker.state.map { it.talking }.distinctUntilChanged(), _tunePlaying, _musicOn) {
+                    screen, talking, tune, on ->
+                SoundMix.musicVolume(moodOf(screen), talking || tune, on)
+            }.distinctUntilChanged().collect(sounds::setMusicVolume)
+        }
+    }
+
+    private fun moodOf(screen: Screen): MusicMood = when (screen) {
+        Screen.Playing, Screen.Building, Screen.Tracing, Screen.Practice, is Screen.Bonus -> MusicMood.PLAY
+        else -> MusicMood.CALM
+    }
+
     // ---- Navigation ----
 
     /** Back returns to the town map from anywhere; leaving mid-game discards that run. */
@@ -125,6 +156,8 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun endRun() {
         cheerJob?.cancel()
+        successJob?.cancel()
+        _tunePlaying.value = false
         _cheering.value = false
         speaker.stop()
         _run.value = null
@@ -353,7 +386,27 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun sayLetter(letter: String) = speaker.sayPart(phonicsCard(letter, "✏️"), 0)
 
     /** A celebration balloon popped. */
-    fun popBalloon() = speaker.sayText("Pop!")
+    fun popBalloon() = sounds.pop()
+
+    /** The last celebration balloon popped. */
+    fun allPopped() = speaker.sayText("All popped!")
+
+    // ---- Sound and the app's lifecycle ----
+
+    /** The grown-up music switch in the town book. Saved, so it stays off after a restart. */
+    fun setMusicOn(on: Boolean) {
+        progress.saveMusicOn(on)
+        _musicOn.value = on
+    }
+
+    /** The app is on screen again: the music carries on. */
+    fun appShown() = sounds.appShown()
+
+    /** The app went to the background: no talking, no music. */
+    fun appHidden() {
+        speaker.stop()
+        sounds.appHidden()
+    }
 
     /** A pup says hello in the pup house. */
     fun sayLine(text: String) = speaker.sayText(text)
@@ -442,6 +495,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         if (run.finished) return
         val next = run.pop()
         _popRun.value = next
+        sounds.pop()
         if (next.finished) cheer("${next.popped}! You popped them all!", CHEER_MS) { bonusDone(next.stars) }
         else speaker.sayText("${next.popped}!")
     }
@@ -468,22 +522,36 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         progress.record(level.id, stars)
         _stars.value = progress.allStars()
         val next = TownMap.next(level)
-        _screen.value = Screen.LevelComplete(level, stars, next)
-        speaker.sayText(
-            when {
-                level is ChallengeLevel -> "Hooray! You helped the ${level.place.friend.name}!"
-                next != null -> "What a party! ${TownMap.hoods[next.hood].name} is open!"
-                else -> "What a party! You helped everyone in town!"
-            },
-        )
+        val done = Screen.LevelComplete(level, stars, next)
+        _screen.value = done
+        val line = when {
+            level is ChallengeLevel -> "Hooray! You helped the ${level.place.friend.name}!"
+            next != null -> "What a party! ${TownMap.hoods[next.hood].name} is open!"
+            else -> "What a party! You helped everyone in town!"
+        }
+        // The success tune first, then the cheer once its run of notes has played.
+        speaker.stop()
+        sounds.success()
+        successJob?.cancel()
+        _tunePlaying.value = true
+        successJob = viewModelScope.launch {
+            delay(SUCCESS_LEAD_MS)
+            if (_screen.value == done) speaker.sayText(line)
+            delay(SUCCESS_TUNE_MS - SUCCESS_LEAD_MS)
+            _tunePlaying.value = false
+        }
     }
 
     override fun onCleared() {
         speaker.shutdown()
+        sounds.release()
     }
 
     private companion object {
         const val CHEER_MS = 1400L
+        /** The success tune's notes run for about a second before its bells ring out. */
+        const val SUCCESS_LEAD_MS = 1100L
+        const val SUCCESS_TUNE_MS = 3600L
         /** Long enough for "c… a… t… cat" to play before the next word. */
         const val BUILD_CHEER_MS = 3200L
     }

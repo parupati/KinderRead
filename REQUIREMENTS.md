@@ -86,6 +86,16 @@ build uses the show pup names (C-5) with our own drawings (C-6).
 | T-11 | **My town book**: total stars with a bar to the next pup house treat, a card per neighbourhood (sound group, stars per place, Done / Here now / Not open yet; an open one can be tapped to show its map), "Friends we helped" (one sticker per finished place) and buttons for the Pup house and Practice. | Pending |
 | T-12 | Every screen says what to do when it opens and has a 🔊 to hear it again. Tap targets are at least 64 dp. | Pending |
 
+## 2c. Sounds and music (agreed 2026-12-13 from the listening page)
+
+| Id | Requirement | Status |
+|----|-------------|--------|
+| SND-1 | Popping a balloon plays a short bubble pop (our own sound, made by code) instead of the voice saying "Pop!". | Pending |
+| SND-2 | Finishing a place or a party plays a short xylophone run with bells (our own sound), then the cheer ("Hooray! You helped the ...") is spoken. | Pending |
+| SND-3 | Soft background music loops through the whole app: the person's chosen marimba track (Denis Pavlov, Pixabay 399759), unchanged except for the file format. It is soft on the map, picker, town book, pup house and place-done screens, very quiet during games, bonus rounds and Practice, dips under every spoken word, letter sound and the success tune, and stops when the app goes to the background. | Pending |
+| SND-4 | A finished place gives exactly 10 balloons to pop and a party gives 20. A popped balloon never comes back; one that floats away without a tap comes round again. When the last one pops, the screen shows and says "All popped!". The balloon bonus round has exactly 10 balloons, the number needed to finish. | Pending |
+| SND-5 | A grown-up switch at the bottom of My town book turns the music on or off. It is the only setting saved, and it stays as set after a restart. Music is on by default. | Pending |
+
 ## 3a. Story mode
 
 | Id | Requirement | Status |
@@ -135,6 +145,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | C-5 | Family build only: the pups use the TV-show names and personalities the child loves: Chase (police), Marshall (fire), Rubble (digger), Skye (sky), Zuma (sea), Rocky (recycling), Everest (snow). Names and hello lines live **only** in `game/Crew.kt`, so they can be swapped back in one place. | Pending |
 | C-6 | No official artwork, logos, theme music or audio from the show. Each pup is our own simple drawing (`ui/PupFace.kt`: face, floppy ears, helmet and collar in the pup's colours, a tag emoji). | Pending |
 | C-3 | Pictures are emoji drawn by the phone, plus our own drawn pup faces and balloons; any future art must be our own or properly licensed. | Pending |
+| C-7 | Sound effects are our own (made by code). The background music is a Pixabay track used under the Pixabay Content License: allowed in an app, no credit needed, never offered as a separate file to download. | Pending |
 | C-4 | Stories and cheers are gentle: animals are helped, nobody is hurt or scared. | Done |
 
 ## 7. Privacy and safety (see `docs/ARCHITECTURE.md` section 5)
@@ -145,7 +156,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | S-2 | No accounts, no sign-in, no personal data (name, age, voice, photo, location, device id). | Done |
 | S-3 | No analytics, ads, tracking, crash reporting or third-party SDKs. | Done |
 | S-4 | No in-app purchases, web links or store links. | Done |
-| S-5 | The only stored data is best stars per town place and which of the 7 pups was picked, in app-private storage. Neither is personal. | Pending |
+| S-5 | The only stored data is best stars per town place, which of the 7 pups was picked, and the music on/off switch, in app-private storage. None of it is personal. | Pending |
 | S-6 | No microphone, camera or free-text input. | Done |
 | S-7 | Phonics clips are replaced with our own or commercially licensed recordings before any store or paid release. Now: single letters are CC0 (nemophones), letter teams are takes from Apache-2.0/MIT voice models (Phonics Studio); the non-commercial MBROLA clips are gone. | Done |
 | S-8 | Before a store release: turn off or limit backup (`allowBackup`), enable minify, add release signing, add a parental gate in front of the voice-installer button. | Planned (blocks release) |
@@ -156,7 +167,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (60 today). Tests pass before any push to `main`. | Done |
+| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (68 today). Tests pass before any push to `main`. | Done |
 | Q-2 | Each change is tested by the person on a real phone using a debug APK delivered in the project chat. | Done |
 | Q-3 | `REQUIREMENTS.md` and `docs/ARCHITECTURE.md` are updated in the same commit as the code change. | Done |
 
@@ -172,4 +183,5 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-12 | Cleaner letter sounds: replaced the robotic, non-commercial MBROLA clips with CC0 and Apache-2.0/MIT recordings, trimmed and loudness-matched by a new build script. Added R-12 (first written as R-8, renumbered on merge); S-7 is Done. |
 | 2026-12-13 | Merged story mode and the cleaner letter sounds into `main`; their rows are now Done. |
 | 2026-12-13 | Town map adventure frozen with the person from mockups (T-1 to T-12): pick a pup, travel a town of 5 neighbourhoods and 30 places, bonus party at the end of each. Replaces the level map (L-1 to L-8 removed), which never reached `main`. Opens at the picker the first time (H-9), stars per place (B-7), all pups home (B-8), treats rescaled (B-4), picked pup stored (S-5). |
+| 2026-12-13 | Sounds and music picked by the person on a listening page (SND-1 to SND-5, C-7): bubble pop, xylophone success tune, their own soft marimba track that dips under speech, 10 or 20 balloons that don't come back, and a grown-up music switch (S-5 now includes it). |
 | 2026-12-13 | Level map (L-1 to L-8) replaces story mode (ST-1 to ST-5, H-6, H-7 removed): 60 levels with random games that get harder, a bonus round every 5 levels (balloons, counting, adding, catching letters), a new pup every 10 levels. Hint now gives 1 star (M-9). Stars saved per level (B-5, S-5), treats rescaled (B-4). Family build uses the show pup names, in `game/Crew.kt` only, with our own drawn faces (C-5, C-6); S-10 swaps them back before any release. |

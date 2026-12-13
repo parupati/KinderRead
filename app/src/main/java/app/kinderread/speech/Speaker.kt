@@ -28,6 +28,8 @@ enum class SpeakerStatus { LOADING, READY, NEEDS_VOICE_DATA, UNAVAILABLE }
 data class SpeechState(
     val status: SpeakerStatus = SpeakerStatus.LOADING,
     val highlight: Highlight = Highlight.None,
+    /** True from a request until its last word or sound has played (the music ducks under it). */
+    val talking: Boolean = false,
 )
 
 /**
@@ -53,17 +55,18 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
         }
 
         override fun onDone(utteranceId: String) {
-            if (utteranceId == lastId) setHighlight(Highlight.None)
+            if (utteranceId == lastId) quiet()
         }
 
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String) {
             Log.w(TAG, "Speech failed for $utteranceId")
-            setHighlight(Highlight.None)
+            if (utteranceId == lastId) quiet() else setHighlight(Highlight.None)
         }
 
         override fun onStop(utteranceId: String, interrupted: Boolean) {
-            setHighlight(Highlight.None)
+            // A new request flushes the old one; only the newest request's end means "quiet".
+            if (utteranceId == lastId) quiet() else setHighlight(Highlight.None)
         }
     }
 
@@ -120,6 +123,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
         val id = "g${generation.get()}-f${followCount.incrementAndGet()}"
         plan = plan + (id to Highlight.PartAt(index))
         lastId = id
+        setTalking()
         tts.speak(part.spoken, TextToSpeech.QUEUE_ADD, null, id)
     }
 
@@ -135,7 +139,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     fun stop() {
         generation.incrementAndGet()
         tts.stop()
-        setHighlight(Highlight.None)
+        quiet()
     }
 
     fun shutdown() {
@@ -151,6 +155,7 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
             .mapNotNull { (step, id) -> (step as? Step.Say)?.let { id to it.highlight } }
             .toMap()
         lastId = ids.last()
+        setTalking()
 
         steps.zip(ids).forEachIndexed { i, (step, id) ->
             val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
@@ -186,6 +191,15 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
 
     private fun setHighlight(h: Highlight) {
         mainHandler.post { _state.update { it.copy(highlight = h) } }
+    }
+
+    private fun setTalking() {
+        mainHandler.post { _state.update { it.copy(talking = true) } }
+    }
+
+    /** Nothing is playing any more: clear the highlight and let the music back up. */
+    private fun quiet() {
+        mainHandler.post { _state.update { it.copy(highlight = Highlight.None, talking = false) } }
     }
 
     private sealed interface Step {

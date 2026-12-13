@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kinderread.ReaderViewModel
 import app.kinderread.Screen
 import app.kinderread.data.ReadingCard
+import app.kinderread.game.BalloonRun
 import app.kinderread.game.BonusLevel
 import app.kinderread.game.ChallengeLevel
 import app.kinderread.game.Pup
@@ -251,6 +252,7 @@ fun LevelCompleteScreen(
     onNext: (Level) -> Unit,
     onMap: () -> Unit,
     onPop: () -> Unit,
+    onAllPopped: () -> Unit,
 ) {
     val level = screen.level
     val party = level is BonusLevel
@@ -292,8 +294,8 @@ fun LevelCompleteScreen(
                 }
             }
         }
-        // Every finished place gets balloons to pop; a party gets more.
-        BalloonParty(count = if (party) 8 else 4, onPop = onPop)
+        // Every finished place gets 10 balloons to pop; a party gets 20. Popped ones don't come back.
+        BalloonParty(count = BalloonRun.forPlace(party).total, onPop = onPop, onAllPopped = onAllPopped)
     }
 }
 

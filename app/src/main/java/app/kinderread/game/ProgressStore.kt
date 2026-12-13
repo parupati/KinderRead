@@ -3,8 +3,8 @@ package app.kinderread.game
 import android.content.Context
 
 /**
- * Remembers the best stars earned at each town place and which pup the child picked, across
- * app restarts. Neither is personal data (see docs/ARCHITECTURE.md 5.1).
+ * Remembers the best stars earned at each town place and which pup the child picked, and the grown-up music switch, across
+ * app restarts. None of it is personal data (see docs/ARCHITECTURE.md 5.1).
  */
 class ProgressStore(context: Context) {
 
@@ -29,9 +29,17 @@ class ProgressStore(context: Context) {
         if (index >= 0) prefs.edit().putInt(PUP_KEY, index).apply()
     }
 
+    /** The grown-up music switch in the town book. On until a grown-up turns it off. */
+    fun musicOn(): Boolean = prefs.getBoolean(MUSIC_KEY, true)
+
+    fun saveMusicOn(on: Boolean) {
+        prefs.edit().putBoolean(MUSIC_KEY, on).apply()
+    }
+
     private fun key(id: String) = "stars_$id"
 
     private companion object {
         const val PUP_KEY = "pup_index"
+        const val MUSIC_KEY = "music_on"
     }
 }

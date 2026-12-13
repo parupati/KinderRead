@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +53,7 @@ private val Muted = Color(0xFF4A5468)
 fun TownBookScreen(viewModel: ReaderViewModel) {
     val stars by viewModel.stars.collectAsStateWithLifecycle()
     val chosen by viewModel.pup.collectAsStateWithLifecycle()
+    val musicOn by viewModel.musicOn.collectAsStateWithLifecycle()
     val total = PupHouse.totalStars(stars)
     val nextTreat = PupHouse.nextTreat(stars)
     val friends = TownMap.friendsHelped(stars)
@@ -138,6 +142,23 @@ fun TownBookScreen(viewModel: ReaderViewModel) {
                 BigOutlineButton("📚  Practice", Modifier.weight(1f), viewModel::openPractice)
             }
         }
+        item { MusicSwitch(musicOn, viewModel::setMusicOn) }
+    }
+}
+
+/** For grown-ups: background music on or off (SND-5). Kept small and last, out of the child's way. */
+@Composable
+private fun MusicSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Soft, RoundedCornerShape(20.dp))
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("🎵  Music (grown-ups)", fontSize = 16.sp, color = Muted, modifier = Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null)
     }
 }
 

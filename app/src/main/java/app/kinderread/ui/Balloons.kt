@@ -3,6 +3,15 @@ package app.kinderread.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.text.font.FontWeight
+import app.kinderread.game.BalloonRun
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,38 +53,82 @@ private val BalloonWidth = 76.dp
 private val BalloonHeight = 120.dp // body plus string; the body alone is well over the 64 dp target
 
 /**
- * Balloons float up from the bottom of the screen. Tap one and it pops with a bang;
- * a new one floats up in its place, so the party lasts as long as the child likes.
+ * A fixed number of balloons float up from the bottom of the screen (REQUIREMENTS SND-4).
+ * Tap one and it pops; a popped balloon never comes back. One that floats off the top without
+ * a tap comes round again, so every balloon can be popped. When the last one pops, the screen
+ * says "All popped!" and [onAllPopped] runs once.
  * Drawn with shapes (no image files), so there is nothing to license.
  */
 @Composable
-fun BalloonParty(count: Int, modifier: Modifier = Modifier, onPop: () -> Unit = {}) {
+fun BalloonParty(
+    count: Int,
+    modifier: Modifier = Modifier,
+    onPop: () -> Unit = {},
+    onAllPopped: () -> Unit = {},
+) {
+    var run by remember(count) { mutableStateOf(BalloonRun(count.coerceAtLeast(1))) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth
         val heightPx = constraints.maxHeight
-        repeat(count) { i -> FloatingBalloon(seed = i, widthPx = widthPx, heightPx = heightPx, onPop = onPop) }
+        repeat(run.total) { i ->
+            key(i) {
+                FloatingBalloon(
+                    seed = i,
+                    widthPx = widthPx,
+                    heightPx = heightPx,
+                    popped = run.isPopped(i),
+                    onPop = {
+                        val next = run.pop(i)
+                        if (next != run) {
+                            run = next
+                            onPop()
+                            if (next.allPopped) onAllPopped()
+                        }
+                    },
+                )
+            }
+        }
+        if (run.allPopped) AllPoppedBanner(Modifier.align(Alignment.Center))
     }
 }
 
 @Composable
-private fun FloatingBalloon(seed: Int, widthPx: Int, heightPx: Int, onPop: () -> Unit) {
+private fun AllPoppedBanner(modifier: Modifier) {
+    val grow = remember { Animatable(0.3f) }
+    LaunchedEffect(Unit) {
+        grow.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+    }
+    Text(
+        "🎉 All popped! 🎉",
+        fontSize = 34.sp,
+        fontWeight = FontWeight.Bold,
+        color = Color(0xFF1F2A44),
+        modifier = modifier
+            .scale(grow.value)
+            .background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(28.dp))
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+    )
+}
+
+@Composable
+private fun FloatingBalloon(seed: Int, widthPx: Int, heightPx: Int, popped: Boolean, onPop: () -> Unit) {
     val random = remember { Random(seed * 7919 + 17) }
     var lap by remember { mutableIntStateOf(0) }
-    var popped by remember { mutableStateOf(false) }
-    // A new colour, place and speed each time a balloon comes back.
+    var gone by remember { mutableStateOf(popped) }
+    // A new colour, place and speed each time an unpopped balloon comes round again.
     val color = remember(lap) { BalloonColors.random(random) }
     val xFraction = remember(lap) { 0.04f + random.nextFloat() * 0.76f }
     val riseMs = remember(lap) { 5200 + random.nextInt(3600) }
-    val y = remember { Animatable(1f) }
+    val y = remember { Animatable(1.05f) }
     val sway = remember { Animatable(0f) }
 
     LaunchedEffect(lap) {
-        popped = false
+        if (popped) return@LaunchedEffect
         y.snapTo(1.05f)
         // Stagger the first wave so balloons don't rise in a line.
-        if (lap == 0) delay(seed * 380L)
+        if (lap == 0) delay(seed * FIRST_WAVE_GAP_MS)
         y.animateTo(-0.3f, tween(riseMs, easing = LinearEasing))
-        lap++ // floated off the top without a tap: send another one up
+        lap++ // floated off the top without a tap: it comes round again
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -87,9 +140,10 @@ private fun FloatingBalloon(seed: Int, widthPx: Int, heightPx: Int, onPop: () ->
         if (popped) {
             y.stop() // the bang stays where the balloon was
             delay(POP_SHOW_MS)
-            lap++
+            gone = true // and it never comes back
         }
     }
+    if (gone) return
 
     val swayPx = with(LocalDensity.current) { 10.dp.toPx() }
     Box(
@@ -106,10 +160,8 @@ private fun FloatingBalloon(seed: Int, widthPx: Int, heightPx: Int, onPop: () ->
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = !popped,
-            ) {
-                popped = true
-                onPop()
-            },
+                onClick = onPop,
+            ),
         contentAlignment = Alignment.TopCenter,
     ) {
         if (popped) {
@@ -145,3 +197,6 @@ private fun BalloonShape(color: Color) {
 }
 
 private const val POP_SHOW_MS = 450L
+
+/** 20 balloons start over about 5 seconds, so the screen never fills at once. */
+private const val FIRST_WAVE_GAP_MS = 260L

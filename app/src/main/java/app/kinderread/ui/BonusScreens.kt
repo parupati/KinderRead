@@ -79,7 +79,8 @@ private fun PopBonus(viewModel: ReaderViewModel) {
             color = ReaderColors.Word,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
         )
-        BalloonParty(count = 7, onPop = viewModel::popBonusBalloon)
+        // Exactly enough balloons to finish; popped ones don't come back (SND-4).
+        BalloonParty(count = PopRun.NEEDED, onPop = viewModel::popBonusBalloon)
     }
 }
 

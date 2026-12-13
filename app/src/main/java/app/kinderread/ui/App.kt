@@ -43,6 +43,7 @@ fun KinderReadApp(viewModel: ReaderViewModel) {
             onNext = viewModel::nextStop,
             onMap = viewModel::goHome,
             onPop = viewModel::popBalloon,
+            onAllPopped = viewModel::allPopped,
         )
     }
 }

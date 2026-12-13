@@ -20,8 +20,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.appShown() // the music carries on
+    }
+
     override fun onStop() {
         super.onStop()
-        viewModel.stop() // don't keep talking when the app goes to the background
+        viewModel.appHidden() // no talking or music when the app goes to the background
     }
 }
