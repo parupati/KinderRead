@@ -34,12 +34,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kinderread.ReaderViewModel
+import app.kinderread.game.Crew
+import app.kinderread.game.LevelMap
 import app.kinderread.game.Pup
 import app.kinderread.game.PupHouse
 import app.kinderread.ui.theme.ReaderColors
 import kotlinx.coroutines.launch
 
-/** The crew's house: pups move in as the child finishes missions with them, and stars unlock treats. */
+/** The crew's house: a new pup moves in every 10 levels, and stars unlock treats. */
 @Composable
 fun PupHouseScreen(viewModel: ReaderViewModel) {
     val stars by viewModel.stars.collectAsStateWithLifecycle()
@@ -116,11 +118,11 @@ private fun PupRoom(pup: Pup, isHome: Boolean, treats: List<String>, onHello: ()
         elevation = CardDefaults.cardElevation(defaultElevation = if (isHome) 4.dp else 0.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (isHome) pup.emoji else "❔",
-                fontSize = 56.sp,
-                modifier = Modifier.graphicsLayer { translationY = hop.value },
-            )
+            if (isHome) {
+                PupFace(pup, 84.dp, Modifier.graphicsLayer { translationY = hop.value })
+            } else {
+                Text("❔", fontSize = 56.sp)
+            }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
                     if (isHome) "${pup.name} the ${pup.job}" else "Who lives here?",
@@ -129,7 +131,7 @@ private fun PupRoom(pup: Pup, isHome: Boolean, treats: List<String>, onHello: ()
                     color = ReaderColors.Word,
                 )
                 Text(
-                    if (isHome) "Tap ${pup.name} to say hi!" else "Finish a mission with ${pup.name} to invite them home.",
+                    if (isHome) "Tap ${pup.name} to say hi!" else "Moves in at level ${movesInAt(pup)}!",
                     fontSize = 15.sp,
                     color = ReaderColors.Word,
                 )
@@ -139,3 +141,6 @@ private fun PupRoom(pup: Pup, isHome: Boolean, treats: List<String>, onHello: ()
         }
     }
 }
+
+/** The level at which [pup] moves in: the first pup is home from the start. */
+private fun movesInAt(pup: Pup): Int = Crew.all.indexOf(pup) * LevelMap.PUP_EVERY

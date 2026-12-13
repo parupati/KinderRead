@@ -100,9 +100,12 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
     }
 
     /** A gentle hint in the spelling game: "Here's a hint! Find…" then the next letter's sound. */
-    fun sayHint(card: ReadingCard, index: Int) {
+    fun sayHint(card: ReadingCard, index: Int) = sayThenSound("Here's a hint! Find", card, index)
+
+    /** Says [text], then plays one letter group's sound, e.g. "Catch the letters that say" + "mmm". */
+    fun sayThenSound(text: String, card: ReadingCard, index: Int) {
         val part = card.parts.getOrNull(index) ?: return
-        speak(listOf(Step.Say("Here's a hint! Find", Highlight.None), say(part, Highlight.PartAt(index))))
+        speak(listOf(Step.Say(text, Highlight.None), say(part, Highlight.PartAt(index))))
     }
 
     /**

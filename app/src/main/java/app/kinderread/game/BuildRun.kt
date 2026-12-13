@@ -29,6 +29,8 @@ data class BuildRun(
     val mistakes: Int = 0,
     /** Every wrong tap on the word being built, repeats included. Drives the hint, not the stars. */
     val wordWrongTaps: Int = 0,
+    /** True once any hint has been shown in this run. */
+    val hinted: Boolean = false,
 ) {
     val finished: Boolean get() = roundIndex >= rounds.size
     val current: BuildRound? get() = rounds.getOrNull(roundIndex)
@@ -38,7 +40,8 @@ data class BuildRun(
     val progress: Float get() =
         (roundIndex + if (wordComplete) 1 else 0).toFloat() / rounds.size
 
-    val stars: Int get() = starsFor(mistakes)
+    /** Finishing with a hint earns 1 star; otherwise the usual stars for slips. */
+    val stars: Int get() = if (hinted) 1 else starsFor(mistakes)
 
     /** True if [tile] is the letter group the next empty slot needs. */
     fun fits(tile: Tile): Boolean {
@@ -64,8 +67,13 @@ data class BuildRun(
      */
     fun tapWrong(tile: Tile): BuildRun = when {
         finished || wordComplete || tile.id in used || fits(tile) -> this
-        tile.id in wrongTaps -> copy(wordWrongTaps = wordWrongTaps + 1)
-        else -> copy(mistakes = mistakes + 1, wrongTaps = wrongTaps + tile.id, wordWrongTaps = wordWrongTaps + 1)
+        tile.id in wrongTaps -> withWrongTap()
+        else -> copy(mistakes = mistakes + 1, wrongTaps = wrongTaps + tile.id).withWrongTap()
+    }
+
+    private fun withWrongTap(): BuildRun {
+        val taps = wordWrongTaps + 1
+        return copy(wordWrongTaps = taps, hinted = hinted || taps >= HINT_AFTER)
     }
 
     fun advance(): BuildRun =

@@ -39,7 +39,7 @@ design that gives both, and state the trade-off explicitly (see section 7).
 - **Encouraging feedback, never failure.** Wrong answers get a gentle "Try again!"; every finished
   mission earns at least one star. No timers that make a child lose, no scolding sounds.
 - **Predictable state.** Every action gives immediate visual and spoken feedback. Loading,
-  empty and "speech not ready" states are designed, not left blank. Back always goes to Rescue HQ.
+  empty and "speech not ready" states are designed, not left blank. Back always goes to the level map (Rescue HQ).
 - **Accessibility (WCAG 2.2 AA where it applies to a touch app):** sufficient contrast, text
   that scales with system font size, meaningful `contentDescription` for TalkBack, nothing
   conveyed by colour alone (vowels are red **and** spoken as vowels).
@@ -164,10 +164,13 @@ mandatory and the architecture doc must be updated first:
 ## 8. Project rules
 
 ### Characters and content
-- Use **only our own Rescue Crew**: Bolt (fire pup), Pepper (farm pup), Tank (digger pup),
-  Ziggy (sky pup), Pip (sea pup). New pups need the person's OK and must be original.
-- **No Paw Patrol** (or any other franchise) names, art, logos, catchphrases or music, even
-  though the child loves it. Health check 6 guards this.
+- **Family build (person's decision, 2026-12-13):** the pups use the Paw Patrol names and
+  personalities (Chase, Marshall, Rubble, Skye, Zuma, Rocky, Everest), because this app is for
+  private family use. The names live **only** in `game/Crew.kt`; everything else refers to
+  `Crew.X.name`. Health check 6 guards this. Before any store, public or paid release, swap them
+  back to our own crew (Bolt, Pepper, Tank, Ziggy, Pip): REQUIREMENTS S-10.
+- Never copy show artwork, logos, theme music or audio. Pups are our own drawings
+  (`ui/PupFace.kt`). New pups need the person's OK.
 - Pictures are emoji. Any new art or audio must be our own or properly licensed.
 - Phonics clips (`res/raw/phonics_*.ogg`) are built by `tools/phonics/build_clips.py` from the
   sources in `tools/phonics/sources.json` (CC0, Apache-2.0 or MIT only; never a non-commercial

@@ -5,7 +5,7 @@ It is also a **health check**: every diagram and rule below states something tha
 true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
 If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
 
-Last verified against `main`: 2026-12-13 (story mode and cleaner letter sounds merged).
+Last verified against `main`: 2026-12-13 (level map, bonus rounds, family-build pup names).
 
 ---
 
@@ -50,8 +50,9 @@ Kotlin + Jetpack Compose, one activity, one ViewModel, no dependency-injection f
 flowchart TB
     subgraph ui [ui/ : Jetpack Compose screens]
         App[App.kt<br/>screen switch + Back]
-        Home[HomeScreen<br/>Rescue HQ story map]
-        StoryUI[StoryScreens + Balloons<br/>story page, party]
+        Home[HomeScreen<br/>Rescue HQ level map]
+        BonusUI[BonusScreens + Balloons<br/>gift-box rounds, party]
+        Face[PupFace<br/>drawn pups]
         Reader[ReaderScreen + WordCard<br/>Practice decks]
         Mission[MissionScreens<br/>briefing, match, complete]
         Build[BuildScreen<br/>fix-it tiles]
@@ -63,7 +64,9 @@ flowchart TB
 
     subgraph game [game/ : pure game logic]
         Missions[Missions<br/>15 missions]
-        Stories[Stories<br/>5 stories x 3 chapters]
+        Levels[LevelMap<br/>60 levels]
+        Bonus[NumberRun / CatchRun / PopRun]
+        Crew[Crew<br/>pup names, one place]
         MissionRun[MissionRun]
         BuildRun[BuildRun]
         TraceRun[TraceRun + TraceGrader]
@@ -84,10 +87,10 @@ flowchart TB
     end
 
     Main[MainActivity] --> App
-    App --> Home & StoryUI & Reader & Mission & Build & Trace & House
+    App --> Home & BonusUI & Reader & Mission & Build & Trace & House
     ui --> VM
-    VM --> Missions & Stories & MissionRun & BuildRun & TraceRun & Store
-    Stories --> Missions
+    VM --> Levels & Bonus & MissionRun & BuildRun & TraceRun & Store
+    Levels --> Missions --> Crew
     House --> PupHouse
     Missions --> Decks
     Decks --> Factory --> Phonics
@@ -111,34 +114,31 @@ stateDiagram-v2
     [*] --> Home: app opens
     Home --> Practice: Practice words
     Home --> PupHouse: Visit the pup house
-    Home --> StoryPage: tap an open story (intro read aloud)
-    StoryPage --> Briefing: tap an open chapter / Play chapter N
+    Home --> Briefing: tap an open challenge level (story read aloud)
+    Home --> Bonus: tap an open gift-box level
     Briefing --> Playing: Start (MATCH)
     Briefing --> Building: Start (BUILD)
     Briefing --> Tracing: Start (TRACE)
-    Playing --> Complete: 5 words done
-    Building --> Complete: 5 words built
-    Tracing --> Complete: 5 letters traced
-    Playing --> StoryComplete: story finished
-    Building --> StoryComplete: story finished
-    Tracing --> StoryComplete: story finished
-    Complete --> Briefing: Next chapter / Play again
-    Complete --> StoryPage: Story / Back
-    StoryComplete --> StoryPage: Next story
-    StoryComplete --> Home: Stories / Back
-    StoryPage --> Home: Back
+    Playing --> LevelComplete: 5 words done
+    Building --> LevelComplete: 5 words built
+    Tracing --> LevelComplete: 3 letters traced
+    Bonus --> LevelComplete: bonus done
+    LevelComplete --> Briefing: Next level / Play again (challenge)
+    LevelComplete --> Bonus: Next level / Play again (gift box)
+    LevelComplete --> Home: Map / Back
     Practice --> Home: Back
     PupHouse --> Home: Back
-    Briefing --> StoryPage: Back
-    Playing --> StoryPage: Back (run discarded)
-    Building --> StoryPage: Back (run discarded)
-    Tracing --> StoryPage: Back (run discarded)
+    Briefing --> Home: Back
+    Playing --> Home: Back (run discarded)
+    Building --> Home: Back (run discarded)
+    Tracing --> Home: Back (run discarded)
+    Bonus --> Home: Back (run discarded)
 ```
 
-Back goes from a chapter to its story page and from everywhere else to Rescue HQ
-(`ReaderViewModel.goBack`). Leaving mid-chapter throws the run away and saves nothing.
-Story and chapter locks, the next chapter and the balloon party are worked out from the saved
-stars (`game/Stories.kt`: `StoryProgress`, `Stories.earnsParty`), so story mode stores nothing new. Speech stops whenever the app goes to the background
+Back always returns to the level map (`ReaderViewModel.goBack`). Leaving mid-level throws the
+run away and saves nothing. The map (`game/Levels.kt`) is built from a fixed seed, so level N is
+always the same game; locks, the current level and pups at home are worked out from the saved
+stars, so the map stores nothing but stars. Speech stops whenever the app goes to the background
 (`MainActivity.onStop`).
 
 ---
@@ -200,8 +200,8 @@ sequenceDiagram
     end
     Note over VM,Run: after 5 rounds the run is finished
     VM->>Store: record(missionId, stars)
-    Store->>P: putInt("stars_<missionId>", max(old, new))
-    VM-->>Child: Chapter done (Next chapter), or the balloon party if the story is finished
+    Store->>P: putInt("stars_level-<N>", max(old, new))
+    VM-->>Child: Level N done: stars, balloons, maybe a new pup, Next level
 ```
 
 Stars: match and fix-it missions give 3 stars for no slips, 2 for one or two, 1 otherwise
@@ -232,7 +232,7 @@ This also keeps it simple to meet COPPA, GDPR-K and the Google Play Families pol
 
 | Data | Where | Leaves the phone? | Personal? |
 |------|-------|-------------------|-----------|
-| Best stars per mission (`stars_<missionId>` ints) | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
+| Best stars per level (`stars_level-<N>` ints, 0 to 3) | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
 | Current screen, deck, mission run | ViewModel memory | No | No |
 | Finger strokes while tracing | Compose memory, current letter only | No | No |
 | Text sent to speech | Fixed app content (words, stories, cheers) | Handed to the system TTS engine on the phone | No: the child never types or records anything |
@@ -291,6 +291,7 @@ flowchart LR
 | H3 | Release build has `isMinifyEnabled = false` and no signing config; only debug APKs exist. Needed before a store release. | Open, blocks release |
 | H4 | The "install voice" button opens system Settings without a parental gate. Play Families prefers a grown-up check before leaving the app. | Open |
 | H5 | `releases/KinderRead-games.apk` is a debug-signed APK committed to the repo (force-added past `.gitignore`). Fine for family testing; never ship it as a release. | Accepted |
+| H7 | The family build uses TV-show character names (trademarked). Fine for private family use; names live only in `game/Crew.kt` and must be swapped before any store, public or paid release (REQUIREMENTS S-10). No show artwork, logos or audio are bundled. | Accepted (family use), blocks release |
 | H6 | No Gradle dependency verification (`gradle/verification-metadata.xml`) and no wrapper checksum check. Versions are pinned in `libs.versions.toml`, but downloaded artifacts aren't hash-checked. | Open |
 
 ### 5.5 Threat model (STRIDE)
@@ -323,8 +324,8 @@ flowchart LR
     phone -->|person approves| main[Push to main]
 ```
 
-Unit tests (JUnit, JVM only) live in `app/src/test`: 54 tests covering card building, decks,
-phonics clip mapping, mission rounds, fix-it rounds and hints, stories and trace grading.
+Unit tests (JUnit, JVM only) live in `app/src/test`: 56 tests covering card building, decks,
+phonics clip mapping, mission rounds, fix-it rounds and hints, the level map, bonus rounds, pup house and trace grading.
 
 ---
 
@@ -356,15 +357,15 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rnE "TextField|SpeechRecognizer|MediaRecorder|Camera" app/src/main/java
    ```
-6. **Only our own pup crew (no Paw Patrol names).** Expected: no output.
+6. **Show pup names stay in one file.** The family build uses the TV-show names (REQUIREMENTS C-5); they may appear only in `game/Crew.kt`, and must be swapped out before any release (S-10). Expected: no output.
    ```sh
-   grep -rniE "paw patrol|chase|marshall|skye|rubble|rocky|zuma|ryder|everest" app/src
+   grep -rniE "paw patrol|chase|marshall|skye|rubble|rocky|zuma|ryder|everest" app/src --exclude=Crew.kt
    ```
 7. **Pure logic stays pure.** Expected: only `ProgressStore.kt`.
    ```sh
    grep -rlE "^import android" app/src/main/java/app/kinderread/data app/src/main/java/app/kinderread/game
    ```
-8. **Unit tests pass** on the PC (54 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
+8. **Unit tests pass** on the PC (56 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
    ```powershell
    .\gradlew.bat testDebugUnitTest
    ```

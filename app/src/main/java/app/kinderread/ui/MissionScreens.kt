@@ -51,6 +51,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kinderread.ReaderViewModel
 import app.kinderread.Screen
 import app.kinderread.data.ReadingCard
+import app.kinderread.game.BonusLevel
+import app.kinderread.game.ChallengeLevel
+import app.kinderread.game.Level
 import app.kinderread.game.Mission
 import app.kinderread.game.MissionRun
 import app.kinderread.ui.theme.ReaderColors
@@ -99,7 +102,10 @@ fun BriefingScreen(mission: Mission, onStart: () -> Unit, onHearAgain: () -> Uni
                 color = ReaderColors.Word,
                 modifier = Modifier.clickable(onClick = onHearAgain),
             )
-            Text("${mission.pupEmoji}${mission.vehicle}  ${mission.pup} is ready!", fontSize = 26.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PupFace(mission.crew, 72.dp)
+                Text("${mission.vehicle}  ${mission.pup} is ready!", fontSize = 26.sp)
+            }
             Button(
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth(),
@@ -234,52 +240,70 @@ private fun ChoiceRow(run: MissionRun, cheering: Boolean, onPick: (ReadingCard) 
 }
 
 @Composable
-fun CompleteScreen(screen: Screen.Complete, onPlayAgain: () -> Unit, onNext: (Mission) -> Unit, onBack: () -> Unit, onPop: () -> Unit) {
-    val mission = screen.mission
+fun LevelCompleteScreen(
+    screen: Screen.LevelComplete,
+    onPlayAgain: () -> Unit,
+    onNext: (Level) -> Unit,
+    onMap: () -> Unit,
+    onPop: () -> Unit,
+) {
+    val level = screen.level
+    val mission = (level as? ChallengeLevel)?.mission
     val appear = remember { Animatable(0.2f) }
     LaunchedEffect(Unit) {
         appear.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
     }
     Box(Modifier.fillMaxSize()) {
-    MissionScaffold(onBack, mission.title) {
-        Column(
-            Modifier.fillMaxSize().padding(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            Text("🎉 Chapter done! 🎉", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Good)
-            Text("${mission.pupEmoji}${mission.victim}", fontSize = 72.sp)
-            Text(
-                "You helped ${mission.pup} save the day!",
-                fontSize = 22.sp,
-                textAlign = TextAlign.Center,
-                color = ReaderColors.Word,
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(mission.badge, fontSize = 96.sp, modifier = Modifier.scale(appear.value))
-                if (screen.newBadge) Text("New badge!", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                StarRow(screen.stars, size = 44)
-            }
-            Spacer(Modifier.height(8.dp))
-            val next = screen.nextChapter
-            if (next != null) {
-                Button(
-                    onClick = { onNext(next) },
-                    modifier = Modifier.fillMaxWidth().scale(bounce()),
-                    colors = ButtonDefaults.buttonColors(containerColor = ReaderColors.Primary),
-                    contentPadding = PaddingValues(20.dp),
-                ) { Text("➡️  Next chapter", fontSize = 24.sp) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton(onClick = onPlayAgain, contentPadding = PaddingValues(16.dp)) {
-                    Text("🔁 Play again", fontSize = 20.sp)
+        MissionScaffold(onMap, "Level ${level.number}", backIcon = "🗺️") {
+            Column(
+                Modifier.fillMaxSize().padding(bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                Text("🎉 Level ${level.number} done! 🎉", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Good)
+                StarRow(screen.stars, size = 52)
+                val pup = screen.newPup
+                if (pup != null) {
+                    PupFace(pup, 120.dp, Modifier.scale(appear.value))
+                    Text(
+                        "${pup.name} moved into the pup house!",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = ReaderColors.Word,
+                    )
+                } else if (mission != null) {
+                    Text(mission.badge, fontSize = 88.sp, modifier = Modifier.scale(appear.value))
+                    Text(
+                        "You helped ${mission.pup} save the ${mission.victim}!",
+                        fontSize = 22.sp,
+                        textAlign = TextAlign.Center,
+                        color = ReaderColors.Word,
+                    )
+                } else {
+                    Text("🎁", fontSize = 88.sp, modifier = Modifier.scale(appear.value))
                 }
-                FilledTonalButton(onClick = onBack, contentPadding = PaddingValues(16.dp)) {
-                    Text("📖 Story", fontSize = 20.sp)
+                Spacer(Modifier.height(8.dp))
+                val next = screen.next
+                if (next != null) {
+                    Button(
+                        onClick = { onNext(next) },
+                        modifier = Modifier.fillMaxWidth().scale(bounce()),
+                        colors = ButtonDefaults.buttonColors(containerColor = ReaderColors.Primary),
+                        contentPadding = PaddingValues(20.dp),
+                    ) { Text(if (next is BonusLevel) "🎁  Next: bonus!" else "➡️  Level ${next.number}", fontSize = 24.sp) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FilledTonalButton(onClick = onPlayAgain, contentPadding = PaddingValues(16.dp)) {
+                        Text("🔁 Play again", fontSize = 20.sp)
+                    }
+                    FilledTonalButton(onClick = onMap, contentPadding = PaddingValues(16.dp)) {
+                        Text("🗺️ Map", fontSize = 20.sp)
+                    }
                 }
             }
         }
-    }
-    ChapterBalloons(onPop)
+        // Every finished level gets balloons to pop; a new pup gets a bigger party.
+        BalloonParty(count = if (screen.newPup != null) 8 else 4, onPop = onPop)
     }
 }

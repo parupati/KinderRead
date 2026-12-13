@@ -74,27 +74,29 @@ class TraceTest {
 
 class PupHouseTest {
 
+    private fun doneUpTo(n: Int, stars: Int) = LevelMap.levels.take(n).associate { it.id to stars }
+
     @Test
-    fun pupsMoveInAfterAMissionWithThem() {
-        assertTrue(PupHouse.pupsHome(emptyMap()).isEmpty())
-        val stars = mapOf("kitten-tree" to 2, "leaky-boat" to 0)
-        assertEquals(setOf("Bolt"), PupHouse.pupsHome(stars))
+    fun pupsMoveInAlongTheLevelMap() {
+        assertEquals(setOf(Crew.all[0].name), PupHouse.pupsHome(emptyMap()))
+        assertEquals(Crew.all.take(2).map { it.name }.toSet(), PupHouse.pupsHome(doneUpTo(10, 1)))
     }
 
     @Test
     fun everyMissionPupIsInTheCrew() {
-        val crew = PupHouse.crew.map { it.name }.toSet()
-        Missions.all.forEach { assertTrue("${it.pup} isn't in the crew", it.pup in crew) }
+        Missions.all.forEach { assertTrue("${it.pup} isn't in the crew", it.crew in Crew.all) }
+        assertEquals(Crew.all.size, Crew.all.map { it.name }.toSet().size)
     }
 
     @Test
-    fun treatsUnlockWithStarsAndAllAreReachable() {
-        val stars = mapOf("kitten-tree" to 3, "fox-log" to 3)
+    fun treatsUnlockWithLevelStarsAndAllAreReachable() {
+        val stars = doneUpTo(5, 3) + ("kitten-tree" to 3)
+        assertEquals(15, PupHouse.totalStars(stars))
         assertEquals(listOf("🦴", "🎾"), PupHouse.unlockedTreats(stars).map { it.emoji })
         assertEquals("🥣", PupHouse.nextTreat(stars)?.emoji)
-        val max = Missions.all.size * 3
+        val max = LevelMap.TOTAL * 3
         assertTrue(PupHouse.treats.all { it.starsNeeded <= max })
-        assertEquals(null, PupHouse.nextTreat(Missions.all.associate { it.id to 3 }))
+        assertEquals(null, PupHouse.nextTreat(doneUpTo(LevelMap.TOTAL, 3)))
     }
 
     @Test

@@ -7,7 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kinderread.ReaderViewModel
 import app.kinderread.Screen
 
-/** Picks the screen to show. Back goes from a chapter to its story, and from a story to Rescue HQ. */
+/** Picks the screen to show. The system Back gesture always returns to the level map. */
 @Composable
 fun KinderReadApp(viewModel: ReaderViewModel) {
     val screen by viewModel.screen.collectAsStateWithLifecycle()
@@ -16,8 +16,7 @@ fun KinderReadApp(viewModel: ReaderViewModel) {
 
     when (val s = screen) {
         Screen.Home -> HomeScreen(viewModel)
-        is Screen.StoryPage -> StoryScreen(s.story, viewModel)
-        is Screen.StoryComplete -> StoryCompleteScreen(s, viewModel)
+        is Screen.Bonus -> BonusScreen(s.level, viewModel)
         Screen.Practice -> ReaderScreen(viewModel, onHome = viewModel::goHome)
         is Screen.Briefing -> BriefingScreen(
             mission = s.mission,
@@ -29,11 +28,11 @@ fun KinderReadApp(viewModel: ReaderViewModel) {
         Screen.Building -> BuildScreen(viewModel)
         Screen.Tracing -> TraceScreen(viewModel)
         Screen.PupHouse -> PupHouseScreen(viewModel)
-        is Screen.Complete -> CompleteScreen(
+        is Screen.LevelComplete -> LevelCompleteScreen(
             screen = s,
-            onPlayAgain = { viewModel.startMission(s.mission) },
-            onNext = viewModel::openMission,
-            onBack = viewModel::goBack,
+            onPlayAgain = { viewModel.replay(s.level) },
+            onNext = viewModel::openLevel,
+            onMap = viewModel::goHome,
             onPop = viewModel::popBalloon,
         )
     }

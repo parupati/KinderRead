@@ -7,15 +7,20 @@ import app.kinderread.data.Deck
 import app.kinderread.data.Decks
 import app.kinderread.data.ReadingCard
 import app.kinderread.data.phonicsCard
+import app.kinderread.game.BonusKind
+import app.kinderread.game.BonusLevel
 import app.kinderread.game.BuildRun
+import app.kinderread.game.CatchRun
+import app.kinderread.game.ChallengeLevel
+import app.kinderread.game.Level
+import app.kinderread.game.LevelMap
 import app.kinderread.game.Mission
 import app.kinderread.game.MissionKind
 import app.kinderread.game.MissionRun
-import app.kinderread.game.Missions
+import app.kinderread.game.NumberRun
+import app.kinderread.game.PopRun
 import app.kinderread.game.ProgressStore
-import app.kinderread.game.Stories
-import app.kinderread.game.Story
-import app.kinderread.game.StoryProgress
+import app.kinderread.game.Pup
 import app.kinderread.game.Tile
 import app.kinderread.game.TraceRun
 import app.kinderread.speech.Speaker
@@ -27,33 +32,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Which screen is showing. Kept here so rotation doesn't throw the child out of a mission. */
+/** Which screen is showing. Kept here so rotation doesn't throw the child out of a level. */
 sealed interface Screen {
-    /** Rescue HQ: the story map. */
+    /** Rescue HQ: the level map. */
     data object Home : Screen
-    data class StoryPage(val story: Story) : Screen
     data object Practice : Screen
+    data object PupHouse : Screen
     data class Briefing(val mission: Mission) : Screen
     data object Playing : Screen
     data object Building : Screen
     data object Tracing : Screen
-    data object PupHouse : Screen
-    /** A chapter is done. [nextChapter] is where "Next" goes, or null at the end of the story. */
-    data class Complete(
-        val mission: Mission,
-        val stars: Int,
-        val newBadge: Boolean,
-        val nextChapter: Mission? = null,
-    ) : Screen
-    /** The last chapter of [story] is done: balloon party. */
-    data class StoryComplete(val story: Story, val stars: Int, val nextStory: Story?) : Screen
+    data class Bonus(val level: BonusLevel) : Screen
+    /** A level is done: stars, balloons, maybe a new pup, and the way to the next level. */
+    data class LevelComplete(val level: Level, val stars: Int, val next: Level?, val newPup: Pup?) : Screen
 }
 
 /** Survives screen rotation so speech isn't restarted and the chosen deck is kept. */
 class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     val decks: List<Deck> = Decks.all
-    val missions: List<Mission> = Missions.all
+    val levels: List<Level> = LevelMap.levels
 
     private val speaker = Speaker(app)
     val speech: StateFlow<SpeechState> = speaker.state
@@ -67,13 +65,8 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     val deckIndex: StateFlow<Int> = _deckIndex.asStateFlow()
 
     private val _stars = MutableStateFlow(progress.allStars())
-    /** Best stars per mission id; 0 means no badge yet. */
+    /** Best stars per level id; 0 means not done yet. */
     val stars: StateFlow<Map<String, Int>> = _stars.asStateFlow()
-
-    val stories: List<Story> = Stories.all
-
-    /** The story the child is playing, so Back from a chapter returns to its story page. */
-    private var currentStory: Story? = null
 
     private val _run = MutableStateFlow<MissionRun?>(null)
     val run: StateFlow<MissionRun?> = _run.asStateFlow()
@@ -84,28 +77,29 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     private val _traceRun = MutableStateFlow<TraceRun?>(null)
     val traceRun: StateFlow<TraceRun?> = _traceRun.asStateFlow()
 
-    /** True while the "Yes!" cheer plays, before the next word appears. Picks are ignored then. */
+    private val _numberRun = MutableStateFlow<NumberRun?>(null)
+    val numberRun: StateFlow<NumberRun?> = _numberRun.asStateFlow()
+
+    private val _catchRun = MutableStateFlow<CatchRun?>(null)
+    val catchRun: StateFlow<CatchRun?> = _catchRun.asStateFlow()
+
+    private val _popRun = MutableStateFlow<PopRun?>(null)
+    val popRun: StateFlow<PopRun?> = _popRun.asStateFlow()
+
+    /** True while the "Yes!" cheer plays, before the next question appears. Taps are ignored then. */
     private val _cheering = MutableStateFlow(false)
     val cheering: StateFlow<Boolean> = _cheering.asStateFlow()
     private var cheerJob: Job? = null
 
     // ---- Navigation ----
 
+    /** Back always returns to the level map; leaving mid-level discards that run. */
     fun goHome() {
         endRun()
-        currentStory = null
         _screen.value = Screen.Home
     }
 
-    /** Back from a chapter goes to its story page; from anywhere else, to Rescue HQ. */
-    fun goBack() {
-        val story = currentStory
-        when (_screen.value) {
-            Screen.Home -> Unit
-            is Screen.StoryPage, Screen.Practice, Screen.PupHouse, is Screen.StoryComplete -> goHome()
-            else -> if (story != null) openStory(story, speakIntro = false) else goHome()
-        }
-    }
+    fun goBack() = goHome()
 
     private fun endRun() {
         cheerJob?.cancel()
@@ -114,30 +108,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         _run.value = null
         _buildRun.value = null
         _traceRun.value = null
+        _numberRun.value = null
+        _catchRun.value = null
+        _popRun.value = null
     }
-
-    /** Opens a story page. A locked story stays shut and says why, kindly. */
-    fun openStory(story: Story, speakIntro: Boolean = true) {
-        if (!Stories.isUnlocked(story, _stars.value)) {
-            speaker.sayText("Finish the story before it to open this one!")
-            return
-        }
-        endRun()
-        currentStory = story
-        _screen.value = Screen.StoryPage(story)
-        if (speakIntro) speaker.sayText(story.intro) else speaker.sayText("Pick a chapter!")
-    }
-
-    /** Opens a chapter from its story page, if the chapters before it are done. */
-    fun openChapter(story: Story, mission: Mission) {
-        if (!StoryProgress(story, _stars.value).isUnlocked(mission)) {
-            speaker.sayText("Finish the chapter before it first!")
-            return
-        }
-        openMission(mission)
-    }
-
-    fun hearStoryIntro(story: Story) = speaker.sayText(story.intro)
 
     fun openPractice() {
         speaker.stop()
@@ -149,11 +123,35 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         _screen.value = Screen.PupHouse
     }
 
+    /** Opens a level from the map. A locked level stays shut and says kindly what to do. */
+    fun openLevel(level: Level) {
+        if (!LevelMap.isUnlocked(level, _stars.value)) {
+            val current = LevelMap.current(_stars.value)
+            speaker.sayText(current?.let { "Play level ${it.number} first! It's the bouncing one." } ?: "Keep going!")
+            return
+        }
+        when (level) {
+            is ChallengeLevel -> openMission(level.mission)
+            is BonusLevel -> startBonus(level)
+        }
+    }
+
+    /** Says what to do on the map. */
+    fun sayMapHelp() {
+        val current = LevelMap.current(_stars.value)
+        speaker.sayText(current?.let { "Tap the bouncing level ${it.number} to play!" } ?: "You finished every level! Hooray!")
+    }
+
     fun openMission(mission: Mission) {
         endRun()
-        currentStory = Stories.storyOf(mission)
         _screen.value = Screen.Briefing(mission)
         speaker.sayText(mission.story)
+    }
+
+    /** "Play again" from the level done screen. */
+    fun replay(level: Level) = when (level) {
+        is ChallengeLevel -> startMission(level.mission)
+        is BonusLevel -> startBonus(level)
     }
 
     // ---- Practice ----
@@ -170,12 +168,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun soundOut(card: ReadingCard) = speaker.soundOut(card)
     fun stop() = speaker.stop()
 
-    // ---- Missions ----
+    // ---- Reading games ----
 
     fun startMission(mission: Mission) {
-        speaker.stop()
-        cheerJob?.cancel()
-        _cheering.value = false
+        endRun()
         when (mission.kind) {
             MissionKind.MATCH -> {
                 _run.value = MissionRun.start(mission)
@@ -200,18 +196,14 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
             speaker.sayText("Try again!")
             return
         }
-        _cheering.value = true
-        speaker.sayText("Yes! ${choice.text}!")
-        cheerJob = viewModelScope.launch {
-            delay(CHEER_MS)
+        cheer("Yes! ${choice.text}!", CHEER_MS) {
             val next = run.advance()
             _run.value = next
-            _cheering.value = false
-            if (next.finished) finish(next.mission, next.stars)
+            if (next.finished) finish(next.mission.id, next.stars)
         }
     }
 
-    /** Tap a letter tile in a fix-it mission. The right tile flies into the next slot and says its sound. */
+    /** Tap a letter tile in build-a-word. The right tile flies into the next slot and says its sound. */
     fun tapTile(tile: Tile) {
         val run = _buildRun.value ?: return
         if (_cheering.value || run.finished) return
@@ -239,14 +231,14 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
             val next = placed.advance()
             _buildRun.value = next
             _cheering.value = false
-            if (next.finished) finish(next.mission, next.stars)
+            if (next.finished) finish(next.mission.id, next.stars)
         }
     }
 
     /** Plays the letter's sound, e.g. "mmm" for m, so the child hears what they're writing. */
     fun sayLetter(letter: String) = speaker.sayPart(phonicsCard(letter, "✏️"), 0)
 
-    /** A balloon popped at the story party. */
+    /** A celebration balloon popped. */
     fun popBalloon() = speaker.sayText("Pop!")
 
     /** A pup says hello in the pup house. */
@@ -256,31 +248,118 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun traceDone(accuracy: Float) {
         val run = _traceRun.value ?: return
         if (_cheering.value || run.finished) return
-        _cheering.value = true
-        speaker.sayText("Powered up!")
-        cheerJob = viewModelScope.launch {
-            delay(CHEER_MS)
+        cheer("Powered up!", CHEER_MS) {
             val next = run.complete(accuracy)
             _traceRun.value = next
-            _cheering.value = false
-            if (next.finished) finish(next.mission, next.stars)
+            if (next.finished) finish(next.mission.id, next.stars)
         }
     }
 
-    private fun finish(mission: Mission, stars: Int) {
-        val before = _stars.value[mission.id] ?: 0
-        val starsBefore = _stars.value
-        progress.record(mission.id, stars)
-        _stars.value = progress.allStars()
-        val story = Stories.storyOf(mission)
-        if (story != null && Stories.earnsParty(mission, starsBefore, _stars.value)) {
-            _screen.value = Screen.StoryComplete(story, stars, Stories.storyAfter(story))
-            speaker.sayText(story.ending)
+    // ---- Bonus rounds ----
+
+    private fun startBonus(level: BonusLevel) {
+        endRun()
+        _screen.value = Screen.Bonus(level)
+        when (level.kind) {
+            BonusKind.BALLOONS -> {
+                _popRun.value = PopRun()
+                speaker.sayText("Bonus round! Pop ${PopRun.NEEDED} balloons!")
+            }
+            BonusKind.COUNT -> {
+                _numberRun.value = NumberRun.counting()
+                askNumber(intro = "Bonus round! Count them, then tap the number.")
+            }
+            BonusKind.ADD -> {
+                _numberRun.value = NumberRun.adding()
+                askNumber(intro = "Bonus round! Add them up!")
+            }
+            BonusKind.CATCH -> {
+                val run = CatchRun.start(level.stage)
+                _catchRun.value = run
+                sayCatchTarget(run, intro = "Bonus round! Catch the letters that say")
+            }
+        }
+    }
+
+    /** Reads the counting or adding question aloud. */
+    fun askNumber(intro: String? = null) {
+        val round = _numberRun.value?.current ?: return
+        val question = if (round.adding) "${round.a} plus ${round.b} makes how many?" else "How many?"
+        speaker.sayText(listOfNotNull(intro, question).joinToString(" "))
+    }
+
+    fun pickNumber(choice: Int) {
+        val run = _numberRun.value ?: return
+        if (_cheering.value || run.finished) return
+        if (!run.isCorrect(choice)) {
+            _numberRun.value = run.pickWrong(choice)
+            speaker.sayText("Try again!")
             return
         }
-        val next = story?.let { StoryProgress(it, _stars.value).nextChapter } ?: Stories.chapterAfter(mission)
-        _screen.value = Screen.Complete(mission, stars, newBadge = before == 0, nextChapter = next)
-        speaker.sayText("Chapter done! You helped ${mission.pup} save the day!")
+        cheer("Yes! $choice!", CHEER_MS) {
+            val next = run.advance()
+            _numberRun.value = next
+            if (next.finished) bonusDone(next.stars) else askNumber()
+        }
+    }
+
+    fun hearCatchTarget() {
+        _catchRun.value?.let { sayCatchTarget(it, intro = "Catch") }
+    }
+
+    private fun sayCatchTarget(run: CatchRun, intro: String) =
+        speaker.sayThenSound(intro, phonicsCard(run.target, "🧺"), 0)
+
+    /** A falling letter was tapped. Right ones go in the basket; wrong ones just say "Oops". */
+    fun catchLetter(letter: String) {
+        val run = _catchRun.value ?: return
+        if (run.finished) return
+        val next = run.tap(letter)
+        _catchRun.value = next
+        when {
+            next.finished -> cheer("You caught them all!", CHEER_MS) { bonusDone(next.stars) }
+            letter == run.target -> sayLetter(letter)
+            else -> speaker.sayText("Oops! Not that one.")
+        }
+    }
+
+    fun popBonusBalloon() {
+        val run = _popRun.value ?: return
+        if (run.finished) return
+        val next = run.pop()
+        _popRun.value = next
+        if (next.finished) cheer("${next.popped}! You popped them all!", CHEER_MS) { bonusDone(next.stars) }
+        else speaker.sayText("${next.popped}!")
+    }
+
+    private fun bonusDone(stars: Int) {
+        val level = (_screen.value as? Screen.Bonus)?.level ?: return
+        finish(level.id, stars)
+    }
+
+    // ---- Finishing ----
+
+    private fun cheer(line: String, millis: Long, then: () -> Unit) {
+        _cheering.value = true
+        speaker.sayText(line)
+        cheerJob = viewModelScope.launch {
+            delay(millis)
+            _cheering.value = false
+            then()
+        }
+    }
+
+    private fun finish(levelId: String, stars: Int) {
+        val level = LevelMap.byId(levelId) ?: return goHome()
+        val before = _stars.value
+        progress.record(level.id, stars)
+        _stars.value = progress.allStars()
+        val newPup = LevelMap.newPup(before, _stars.value)
+        _screen.value = Screen.LevelComplete(level, stars, LevelMap.next(level), newPup)
+        speaker.sayText(
+            newPup?.let { "Level ${level.number} done! ${it.name} moved into the pup house!" }
+                ?: "Level ${level.number} done! Great job!",
+        )
     }
 
     override fun onCleared() {

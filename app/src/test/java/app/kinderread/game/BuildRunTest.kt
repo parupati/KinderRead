@@ -80,6 +80,7 @@ class BuildRunTest {
         var run = BuildRun.start(mission, Random(6))
         repeat(BuildRun.HINT_AFTER - 1) { run = run.tapWrong(wrongTile(run)) }
         assertFalse(run.showHint)
+        assertFalse(run.hinted)
         assertNull(run.hintTile)
     }
 
@@ -93,6 +94,8 @@ class BuildRunTest {
         assertEquals(1, run.mistakes)
         val hint = run.hintTile!!
         assertTrue(run.fits(hint))
+        assertTrue(run.hinted)
+        assertEquals("finishing with a hint earns 1 star", 1, run.stars)
         assertEquals(run.current!!.slots[0], hint.letters)
     }
 
