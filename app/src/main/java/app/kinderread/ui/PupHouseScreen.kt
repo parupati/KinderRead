@@ -35,17 +35,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kinderread.ReaderViewModel
 import app.kinderread.game.Crew
-import app.kinderread.game.LevelMap
 import app.kinderread.game.Pup
 import app.kinderread.game.PupHouse
 import app.kinderread.ui.theme.ReaderColors
 import kotlinx.coroutines.launch
 
-/** The crew's house: a new pup moves in every 10 levels, and stars unlock treats. */
+/** The crew's house: every pup lives here, and stars from the town unlock treats. */
 @Composable
 fun PupHouseScreen(viewModel: ReaderViewModel) {
     val stars by viewModel.stars.collectAsStateWithLifecycle()
-    val home = PupHouse.pupsHome(stars)
     val total = PupHouse.totalStars(stars)
     val unlocked = PupHouse.unlockedTreats(stars)
     val next = PupHouse.nextTreat(stars)
@@ -72,7 +70,7 @@ fun PupHouseScreen(viewModel: ReaderViewModel) {
                 }
             }
             items(PupHouse.crew, key = { it.name }) { pup ->
-                PupRoom(pup, pup.name in home, unlocked.map { it.emoji }) { viewModel.sayLine(pup.hello) }
+                PupRoom(pup, true, unlocked.map { it.emoji }) { viewModel.sayLine(pup.hello) }
             }
             item {
                 Text("Treats", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ReaderColors.Word)
@@ -131,7 +129,7 @@ private fun PupRoom(pup: Pup, isHome: Boolean, treats: List<String>, onHello: ()
                     color = ReaderColors.Word,
                 )
                 Text(
-                    if (isHome) "Tap ${pup.name} to say hi!" else "Moves in at level ${movesInAt(pup)}!",
+                    if (isHome) "Tap ${pup.name} to say hi!" else "",
                     fontSize = 15.sp,
                     color = ReaderColors.Word,
                 )
@@ -141,6 +139,3 @@ private fun PupRoom(pup: Pup, isHome: Boolean, treats: List<String>, onHello: ()
         }
     }
 }
-
-/** The level at which [pup] moves in: the first pup is home from the start. */
-private fun movesInAt(pup: Pup): Int = Crew.all.indexOf(pup) * LevelMap.PUP_EVERY

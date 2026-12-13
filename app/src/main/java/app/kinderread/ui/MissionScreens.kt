@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +54,8 @@ import app.kinderread.Screen
 import app.kinderread.data.ReadingCard
 import app.kinderread.game.BonusLevel
 import app.kinderread.game.ChallengeLevel
+import app.kinderread.game.Pup
+import app.kinderread.game.TownMap
 import app.kinderread.game.Level
 import app.kinderread.game.Mission
 import app.kinderread.game.MissionRun
@@ -86,32 +89,33 @@ internal fun MissionScaffold(
 }
 
 @Composable
-fun BriefingScreen(mission: Mission, onStart: () -> Unit, onHearAgain: () -> Unit, onHome: () -> Unit) {
-    MissionScaffold(onHome, "Mission alert!") {
+fun BriefingScreen(level: ChallengeLevel, mission: Mission, onStart: () -> Unit, onHearAgain: () -> Unit, onHome: () -> Unit) {
+    MissionScaffold(onHome, level.place.name, backIcon = "🗺️") {
         Column(
             Modifier.fillMaxSize().padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Text("🚨", fontSize = 56.sp)
-            Text("${mission.victim} ${mission.goal}", fontSize = 80.sp)
+            Box(contentAlignment = Alignment.TopEnd) {
+                BuildingArt(level.place.building, level.place.name, Modifier.size(176.dp, 144.dp))
+                Text(mission.victim, fontSize = 52.sp, modifier = Modifier.offset(x = 12.dp, y = (-18).dp).scale(bounce()))
+            }
             Text(
                 mission.story,
                 fontSize = 22.sp,
                 textAlign = TextAlign.Center,
                 color = ReaderColors.Word,
-                modifier = Modifier.clickable(onClick = onHearAgain),
+                modifier = Modifier.clickable(onClick = onHearAgain).semantics { contentDescription = "Hear the story again" },
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PupFace(mission.crew, 72.dp)
-                Text("${mission.vehicle}  ${mission.pup} is ready!", fontSize = 26.sp)
+                Text("${mission.vehicle}  ${mission.pup} is ready!", fontSize = 24.sp)
             }
             Button(
                 onClick = onStart,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = ReaderColors.Primary),
-                contentPadding = PaddingValues(20.dp),
-            ) { Text("🐾  Go, go, go!", fontSize = 26.sp) }
+                modifier = Modifier.fillMaxWidth().height(76.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Sun, contentColor = MapInk),
+            ) { Text("🐾  Go, go, go!", fontSize = 26.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -242,68 +246,77 @@ private fun ChoiceRow(run: MissionRun, cheering: Boolean, onPick: (ReadingCard) 
 @Composable
 fun LevelCompleteScreen(
     screen: Screen.LevelComplete,
+    pup: Pup,
     onPlayAgain: () -> Unit,
     onNext: (Level) -> Unit,
     onMap: () -> Unit,
     onPop: () -> Unit,
 ) {
     val level = screen.level
-    val mission = (level as? ChallengeLevel)?.mission
+    val party = level is BonusLevel
     val appear = remember { Animatable(0.2f) }
     LaunchedEffect(Unit) {
         appear.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
     }
     Box(Modifier.fillMaxSize()) {
-        MissionScaffold(onMap, "Level ${level.number}", backIcon = "🗺️") {
+        MissionScaffold(onMap, level.place.name, backIcon = "🗺️") {
             Column(
                 Modifier.fillMaxSize().padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly,
             ) {
-                Text("🎉 Level ${level.number} done! 🎉", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Good)
-                StarRow(screen.stars, size = 52)
-                val pup = screen.newPup
-                if (pup != null) {
-                    PupFace(pup, 120.dp, Modifier.scale(appear.value))
-                    Text(
-                        "${pup.name} moved into the pup house!",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = ReaderColors.Word,
-                    )
-                } else if (mission != null) {
-                    Text(mission.badge, fontSize = 88.sp, modifier = Modifier.scale(appear.value))
-                    Text(
-                        "You helped ${mission.pup} save the ${mission.victim}!",
-                        fontSize = 22.sp,
-                        textAlign = TextAlign.Center,
-                        color = ReaderColors.Word,
-                    )
-                } else {
-                    Text("🎁", fontSize = 88.sp, modifier = Modifier.scale(appear.value))
+                Text("Hooray!", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = MapInk)
+                Text(
+                    if (party) "What a party!" else "You helped the ${level.place.friend.name}!",
+                    fontSize = 22.sp,
+                    textAlign = TextAlign.Center,
+                    color = ReaderColors.Word,
+                )
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.scale(appear.value)) {
+                    PupFace(pup, 150.dp)
+                    Text(if (party) "🎉" else level.place.friend.emoji, fontSize = 72.sp)
                 }
-                Spacer(Modifier.height(8.dp))
+                StarRow(screen.stars, size = 52)
                 val next = screen.next
                 if (next != null) {
+                    NextCard(next, newHood = next.hood != level.hood)
                     Button(
                         onClick = { onNext(next) },
-                        modifier = Modifier.fillMaxWidth().scale(bounce()),
-                        colors = ButtonDefaults.buttonColors(containerColor = ReaderColors.Primary),
-                        contentPadding = PaddingValues(20.dp),
-                    ) { Text(if (next is BonusLevel) "🎁  Next: bonus!" else "➡️  Level ${next.number}", fontSize = 24.sp) }
+                        modifier = Modifier.fillMaxWidth().height(80.dp).scale(bounce()),
+                        colors = ButtonDefaults.buttonColors(containerColor = Sun, contentColor = MapInk),
+                    ) { Text("Next stop  ➜", fontSize = 26.sp, fontWeight = FontWeight.Bold) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FilledTonalButton(onClick = onPlayAgain, contentPadding = PaddingValues(16.dp)) {
-                        Text("🔁 Play again", fontSize = 20.sp)
-                    }
-                    FilledTonalButton(onClick = onMap, contentPadding = PaddingValues(16.dp)) {
-                        Text("🗺️ Map", fontSize = 20.sp)
-                    }
+                    BigOutlineButton("🔁  Play again", Modifier.weight(1f), onPlayAgain)
+                    BigOutlineButton("🗺️  Map", Modifier.weight(1f), onMap)
                 }
             }
         }
-        // Every finished level gets balloons to pop; a new pup gets a bigger party.
-        BalloonParty(count = if (screen.newPup != null) 8 else 4, onPop = onPop)
+        // Every finished place gets balloons to pop; a party gets more.
+        BalloonParty(count = if (party) 8 else 4, onPop = onPop)
+    }
+}
+
+/** A peek at where the pup goes next. */
+@Composable
+private fun NextCard(next: Level, newHood: Boolean) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(24.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BuildingArt(next.place.building, next.place.name, Modifier.size(66.dp, 54.dp))
+        Text(
+            when {
+                newHood -> "Next: ${TownMap.hoods[next.hood].name} is open!"
+                next is BonusLevel -> "Next: party time! 🎈"
+                else -> "Next: the ${next.place.friend.name} at the ${next.place.name.lowercase()} needs help! ${next.place.friend.emoji}"
+            },
+            fontSize = 17.sp,
+            color = ReaderColors.Word,
+            modifier = Modifier.padding(start = 12.dp),
+        )
     }
 }

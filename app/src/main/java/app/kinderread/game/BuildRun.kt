@@ -90,7 +90,7 @@ data class BuildRun(
         private val CONSONANTS = listOf("b", "c", "d", "f", "g", "h", "j", "l", "m", "n", "p", "r", "s", "t", "v", "w")
 
         fun start(mission: Mission, random: Random = Random.Default): BuildRun {
-            val rounds = mission.words.shuffled(random).take(ROUNDS).map { roundFor(it, random) }
+            val rounds = mission.words.shuffled(random).take(mission.rounds.coerceIn(1, ROUNDS)).map { roundFor(it, random) }
             return BuildRun(mission, rounds)
         }
 

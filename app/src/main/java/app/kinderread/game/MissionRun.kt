@@ -47,7 +47,7 @@ data class MissionRun(
         fun start(mission: Mission, random: Random = Random.Default): MissionRun {
             val pool = mission.words
             require(pool.size >= CHOICES) { "${mission.id} needs at least $CHOICES words" }
-            val targets = pool.shuffled(random).take(ROUNDS)
+            val targets = pool.shuffled(random).take(mission.rounds.coerceIn(1, ROUNDS))
             val rounds = targets.map { word ->
                 val others = pool.filter { it.text != word.text && it.picture != word.picture }
                 val choices = (others.shuffled(random).take(CHOICES - 1) + word).shuffled(random)

@@ -25,6 +25,8 @@ data class Mission(
     val kind: MissionKind = MissionKind.MATCH,
     /** For power-up missions: the letters to trace, in order. */
     val letters: List<String> = emptyList(),
+    /** Words to read or build before the mission is done. */
+    val rounds: Int = 5,
 ) {
     val pup: String get() = crew.name
     val pupEmoji: String get() = crew.emoji

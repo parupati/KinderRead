@@ -5,7 +5,7 @@ It is also a **health check**: every diagram and rule below states something tha
 true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
 If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
 
-Last verified against `main`: 2026-12-13 (level map, bonus rounds, family-build pup names).
+Last verified against branch `claude/project-thread-7eay74`: 2026-12-13 (town map adventure, pick your pup, bonus parties, family-build pup names).
 
 ---
 
@@ -50,7 +50,9 @@ Kotlin + Jetpack Compose, one activity, one ViewModel, no dependency-injection f
 flowchart TB
     subgraph ui [ui/ : Jetpack Compose screens]
         App[App.kt<br/>screen switch + Back]
-        Home[HomeScreen<br/>Rescue HQ level map]
+        Pick[PickPupScreen<br/>who will help today?]
+        Map[TownMapScreen + Buildings<br/>one neighbourhood, travel]
+        Book[TownBookScreen<br/>stars, friends, links]
         BonusUI[BonusScreens + Balloons<br/>gift-box rounds, party]
         Face[PupFace<br/>drawn pups]
         Reader[ReaderScreen + WordCard<br/>Practice decks]
@@ -64,7 +66,7 @@ flowchart TB
 
     subgraph game [game/ : pure game logic]
         Missions[Missions<br/>15 missions]
-        Levels[LevelMap<br/>60 levels]
+        Levels[TownMap<br/>5 neighbourhoods, 30 places]
         Bonus[NumberRun / CatchRun / PopRun]
         Crew[Crew<br/>pup names, one place]
         MissionRun[MissionRun]
@@ -87,7 +89,7 @@ flowchart TB
     end
 
     Main[MainActivity] --> App
-    App --> Home & BonusUI & Reader & Mission & Build & Trace & House
+    App --> Pick & Map & Book & BonusUI & Reader & Mission & Build & Trace & House
     ui --> VM
     VM --> Levels & Bonus & MissionRun & BuildRun & TraceRun & Store
     Levels --> Missions --> Crew
@@ -111,34 +113,43 @@ flowchart TB
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Home: app opens
-    Home --> Practice: Practice words
-    Home --> PupHouse: Visit the pup house
-    Home --> Briefing: tap an open challenge level (story read aloud)
-    Home --> Bonus: tap an open gift-box level
-    Briefing --> Playing: Start (MATCH)
-    Briefing --> Building: Start (BUILD)
-    Briefing --> Tracing: Start (TRACE)
-    Playing --> LevelComplete: 5 words done
-    Building --> LevelComplete: 5 words built
+    [*] --> PickPup: first time (no pup saved)
+    [*] --> Map: later (neighbourhood with the next place)
+    PickPup --> Map: Let's go! (pup saved)
+    Map --> PickPup: tap the pup button
+    Map --> TownBook: tap the book
+    Map --> Map: Go: the pup drives to the next place (1.5 s)
+    Map --> Briefing: pup arrives at a reading place (story read aloud)
+    Map --> Bonus: pup arrives at the party place
+    Map --> Briefing: tap a finished place (play again)
+    TownBook --> Map: tap an open neighbourhood / Back
+    TownBook --> PupHouse: Pup house
+    TownBook --> Practice: Practice
+    Briefing --> Playing: Go, go, go! (MATCH)
+    Briefing --> Building: Go, go, go! (BUILD)
+    Briefing --> Tracing: Go, go, go! (TRACE)
+    Playing --> LevelComplete: 3 words done
+    Building --> LevelComplete: 3 words built
     Tracing --> LevelComplete: 3 letters traced
     Bonus --> LevelComplete: bonus done
-    LevelComplete --> Briefing: Next level / Play again (challenge)
-    LevelComplete --> Bonus: Next level / Play again (gift box)
-    LevelComplete --> Home: Map / Back
-    Practice --> Home: Back
-    PupHouse --> Home: Back
-    Briefing --> Home: Back
-    Playing --> Home: Back (run discarded)
-    Building --> Home: Back (run discarded)
-    Tracing --> Home: Back (run discarded)
-    Bonus --> Home: Back (run discarded)
+    LevelComplete --> Map: Next stop (the pup drives on by itself)
+    LevelComplete --> Briefing: Play again (reading place)
+    LevelComplete --> Bonus: Play again (party)
+    LevelComplete --> Map: Map / Back
+    Practice --> Map: Back
+    PupHouse --> Map: Back
+    Briefing --> Map: Back
+    Playing --> Map: Back (run discarded)
+    Building --> Map: Back (run discarded)
+    Tracing --> Map: Back (run discarded)
+    Bonus --> Map: Back (run discarded)
 ```
 
-Back always returns to the level map (`ReaderViewModel.goBack`). Leaving mid-level throws the
-run away and saves nothing. The map (`game/Levels.kt`) is built from a fixed seed, so level N is
-always the same game; locks, the current level and pups at home are worked out from the saved
-stars, so the map stores nothing but stars. Speech stops whenever the app goes to the background
+Back returns to the town map from anywhere (`ReaderViewModel.goBack`); on the map, or on the
+first-time picker, Back leaves the app. Leaving mid-game throws the run away and saves nothing.
+The town (`game/Town.kt`) is built from a fixed seed, so place N is always the same game; which
+places are open, where the pup stands and the friends helped are all worked out from the saved
+stars. The only other stored value is which pup was picked. Speech stops whenever the app goes to the background
 (`MainActivity.onStop`).
 
 ---
@@ -198,10 +209,10 @@ sequenceDiagram
     else right
         VM-->>Child: cheer, then next word
     end
-    Note over VM,Run: after 5 rounds the run is finished
+    Note over VM,Run: after 3 rounds (a town place) the run is finished
     VM->>Store: record(missionId, stars)
-    Store->>P: putInt("stars_level-<N>", max(old, new))
-    VM-->>Child: Level N done: stars, balloons, maybe a new pup, Next level
+    Store->>P: putInt("stars_town-<N>", max(old, new))
+    VM-->>Child: Hooray! stars, the friend helped, balloons, Next stop
 ```
 
 Stars: match and fix-it missions give 3 stars for no slips, 2 for one or two, 1 otherwise
@@ -232,7 +243,8 @@ This also keeps it simple to meet COPPA, GDPR-K and the Google Play Families pol
 
 | Data | Where | Leaves the phone? | Personal? |
 |------|-------|-------------------|-----------|
-| Best stars per level (`stars_level-<N>` ints, 0 to 3) | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
+| Best stars per town place (`stars_town-<N>` ints, 0 to 3, N = 1 to 30). Class: Internal | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
+| Picked pup (`pup_index`, an int 0 to 6 into `Crew.all`; no name is stored). Class: Internal | Same file | Only through Android's own backup (see 5.4) | No: it is a game choice, not about the child |
 | Current screen, deck, mission run | ViewModel memory | No | No |
 | Finger strokes while tracing | Compose memory, current letter only | No | No |
 | Text sent to speech | Fixed app content (words, stories, cheers) | Handed to the system TTS engine on the phone | No: the child never types or records anything |
@@ -302,7 +314,7 @@ component, an intent out of the app, or bundled third-party content.
 | Threat | Where it could happen | Today's exposure | Control |
 |--------|-----------------------|------------------|---------|
 | **S**poofing | Another app pretending to be the TTS engine | Low: the parent picks the system engine | We send it only fixed app text |
-| **T**ampering | Editing `rescue_progress` prefs on a rooted phone | Low: only star counts change | Values are clamped by `max`; nothing trusts them for security |
+| **T**ampering | Editing `rescue_progress` prefs on a rooted phone | Low: only star counts and the picked pup change | Stars are clamped to 0..3 and kept by `max`; an unknown `pup_index` reads as "no pup" and reopens the picker; nothing trusts them for security |
 | **R**epudiation | n/a | None: no accounts or transactions | n/a |
 | **I**nformation disclosure | Backups, logs, TTS engine | Low: no personal data exists | No child data stored or logged; H1 tracks backup |
 | **D**enial of service | Speech engine missing or slow; malformed deck data | Medium for UX | `NEEDS_VOICE_DATA` banner, clip fallback to text, `require` checks in `CardFactory` with unit tests |
@@ -324,8 +336,8 @@ flowchart LR
     phone -->|person approves| main[Push to main]
 ```
 
-Unit tests (JUnit, JVM only) live in `app/src/test`: 56 tests covering card building, decks,
-phonics clip mapping, mission rounds, fix-it rounds and hints, the level map, bonus rounds, pup house and trace grading.
+Unit tests (JUnit, JVM only) live in `app/src/test`, covering card building, decks,
+phonics clip mapping, mission rounds, fix-it rounds and hints, the town map, bonus rounds, pup house and trace grading.
 
 ---
 
@@ -349,7 +361,7 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rnE "java\.net|HttpURLConnection|URL\(|WebView" app/src/main/java
    ```
-4. **Only star counts are stored.** Expected: only the two lines in `ProgressStore.kt`.
+4. **Only star counts and the picked pup are stored.** Expected: only the lines in `ProgressStore.kt` (stars and `pup_index`).
    ```sh
    grep -rnE "getSharedPreferences|putString|putInt|openFileOutput|androidx\.room|androidx\.datastore" app/src/main/java
    ```

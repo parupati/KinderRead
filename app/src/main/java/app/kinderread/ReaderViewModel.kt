@@ -13,15 +13,17 @@ import app.kinderread.game.BuildRun
 import app.kinderread.game.CatchRun
 import app.kinderread.game.ChallengeLevel
 import app.kinderread.game.Level
-import app.kinderread.game.LevelMap
 import app.kinderread.game.Mission
 import app.kinderread.game.MissionKind
 import app.kinderread.game.MissionRun
 import app.kinderread.game.NumberRun
 import app.kinderread.game.PopRun
 import app.kinderread.game.ProgressStore
+import app.kinderread.game.PupHouse
+import app.kinderread.game.Crew
 import app.kinderread.game.Pup
 import app.kinderread.game.Tile
+import app.kinderread.game.TownMap
 import app.kinderread.game.TraceRun
 import app.kinderread.speech.Speaker
 import app.kinderread.speech.SpeechState
@@ -32,41 +34,57 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Which screen is showing. Kept here so rotation doesn't throw the child out of a level. */
+/** Which screen is showing. Kept here so rotation doesn't throw the child out of a place. */
 sealed interface Screen {
-    /** Rescue HQ: the level map. */
-    data object Home : Screen
+    /** "Who will help today?" The first screen until a pup is picked. */
+    data object PickPup : Screen
+    /**
+     * The town map, showing neighbourhood [hood]. With [autoGo] the pup drives on to the next
+     * place by itself ("Next stop" from the place done screen).
+     */
+    data class Map(val hood: Int, val autoGo: Boolean = false) : Screen
+    data object TownBook : Screen
     data object Practice : Screen
     data object PupHouse : Screen
-    data class Briefing(val mission: Mission) : Screen
+    data class Briefing(val level: ChallengeLevel, val mission: Mission) : Screen
     data object Playing : Screen
     data object Building : Screen
     data object Tracing : Screen
     data class Bonus(val level: BonusLevel) : Screen
-    /** A level is done: stars, balloons, maybe a new pup, and the way to the next level. */
-    data class LevelComplete(val level: Level, val stars: Int, val next: Level?, val newPup: Pup?) : Screen
+    /** A place is done: stars, balloons, and the way to the next place. */
+    data class LevelComplete(val level: Level, val stars: Int, val next: Level?) : Screen
 }
 
 /** Survives screen rotation so speech isn't restarted and the chosen deck is kept. */
 class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     val decks: List<Deck> = Decks.all
-    val levels: List<Level> = LevelMap.levels
+    val levels: List<Level> = TownMap.levels
 
     private val speaker = Speaker(app)
     val speech: StateFlow<SpeechState> = speaker.state
 
     private val progress = ProgressStore(app)
 
-    private val _screen = MutableStateFlow<Screen>(Screen.Home)
-    val screen: StateFlow<Screen> = _screen.asStateFlow()
+    private val _pup = MutableStateFlow(progress.pup())
+    /** The pup the child plays as, or null before one is picked. */
+    val pup: StateFlow<Pup?> = _pup.asStateFlow()
+
+    /** The pup shown big on the picker; saved only when the child taps "Let's go!". */
+    private val _pickerPup = MutableStateFlow(progress.pup() ?: Crew.all.first())
+    val pickerPup: StateFlow<Pup> = _pickerPup.asStateFlow()
 
     private val _deckIndex = MutableStateFlow(0)
     val deckIndex: StateFlow<Int> = _deckIndex.asStateFlow()
 
     private val _stars = MutableStateFlow(progress.allStars())
-    /** Best stars per level id; 0 means not done yet. */
+    /** Best stars per place id; 0 means not done yet. */
     val stars: StateFlow<Map<String, Int>> = _stars.asStateFlow()
+
+    private val _screen = MutableStateFlow<Screen>(
+        if (_pup.value == null) Screen.PickPup else Screen.Map(TownMap.currentHood(_stars.value)),
+    )
+    val screen: StateFlow<Screen> = _screen.asStateFlow()
 
     private val _run = MutableStateFlow<MissionRun?>(null)
     val run: StateFlow<MissionRun?> = _run.asStateFlow()
@@ -93,10 +111,14 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Navigation ----
 
-    /** Back always returns to the level map; leaving mid-level discards that run. */
+    /** Back returns to the town map from anywhere; leaving mid-game discards that run. */
     fun goHome() {
         endRun()
-        _screen.value = Screen.Home
+        if (_pup.value == null) {
+            _screen.value = Screen.PickPup
+            return
+        }
+        _screen.value = Screen.Map(TownMap.currentHood(_stars.value))
     }
 
     fun goBack() = goHome()
@@ -123,35 +145,127 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         _screen.value = Screen.PupHouse
     }
 
-    /** Opens a level from the map. A locked level stays shut and says kindly what to do. */
+    fun openTownBook() {
+        speaker.stop()
+        _screen.value = Screen.TownBook
+        sayBookHelp()
+    }
+
+    fun sayBookHelp() {
+        val total = PupHouse.totalStars(_stars.value)
+        speaker.sayText("Your town book! You have $total stars. Tap a neighbourhood to see its map.")
+    }
+
+    // ---- Pick your pup ----
+
+    fun openPicker() {
+        endRun()
+        _pickerPup.value = _pup.value ?: Crew.all.first()
+        _screen.value = Screen.PickPup
+        sayPickerHelp()
+    }
+
+    fun sayPickerHelp() = speaker.sayText("Who will help today? Tap a pup!")
+
+    /** Shows [pup] big on the picker and plays its hello line. */
+    fun previewPup(pup: Pup) {
+        if (pup !in Crew.all) return
+        _pickerPup.value = pup
+        speaker.sayText(pup.hello)
+    }
+
+    /** "Let's go!" on the picker: saves the pup and opens the map. */
+    fun confirmPup() {
+        val pup = _pickerPup.value
+        progress.savePup(pup)
+        _pup.value = pup
+        val hood = TownMap.currentHood(_stars.value)
+        _screen.value = Screen.Map(hood)
+    }
+
+    // ---- Town map ----
+
+    /** Shows another neighbourhood's map, if it is open. */
+    fun showHood(hood: Int) {
+        if (!TownMap.isHoodOpen(hood, _stars.value)) {
+            speaker.sayText("That part of town isn't open yet. Keep helping!")
+            return
+        }
+        speaker.stop()
+        _screen.value = Screen.Map(hood)
+    }
+
+    /** Says where we are and what to do on the map. */
+    fun sayMapHelp(hood: Int) {
+        val name = TownMap.hoods.getOrNull(hood)?.name ?: return
+        val next = TownMap.nextIn(hood, _stars.value)
+        speaker.sayText(
+            when {
+                next is ChallengeLevel -> "$name! The ${next.place.friend.name} at the ${next.place.name.lowercase()} needs help. Tap Go!"
+                next is BonusLevel -> "$name! Tap Go for the ${next.place.name.lowercase()}!"
+                TownMap.current(_stars.value) == null -> "You helped everyone in town! Tap any place to play again."
+                else -> "$name! Tap Go to visit the next part of town!"
+            },
+        )
+    }
+
+    /** The child tapped a place on the map. Returns true if the pup should drive there first. */
+    fun tapPlace(level: Level): Boolean {
+        val stars = _stars.value
+        return when {
+            TownMap.isDone(level, stars) -> { openLevel(level); false }
+            TownMap.isUnlocked(level, stars) -> { sayTravel(level); true }
+            else -> {
+                val next = TownMap.current(stars)
+                speaker.sayText(
+                    if (next is ChallengeLevel) "Let's help the ${next.place.friend.name} first!" else "Let's go to the next place first!",
+                )
+                false
+            }
+        }
+    }
+
+    /** Go was tapped: say where the pup is driving. */
+    fun sayTravel(level: Level) {
+        speaker.sayText(if (level is BonusLevel) "Party time! Let's go!" else "Let's go to the ${level.place.name.lowercase()}!")
+    }
+
+    /** The pup drove to [level]: open it. */
+    fun arrive(level: Level) = openLevel(level)
+
+    /** Opens a place. A place that isn't open yet stays shut and says kindly what to do. */
     fun openLevel(level: Level) {
-        if (!LevelMap.isUnlocked(level, _stars.value)) {
-            val current = LevelMap.current(_stars.value)
-            speaker.sayText(current?.let { "Play level ${it.number} first! It's the bouncing one." } ?: "Keep going!")
+        if (!TownMap.isUnlocked(level, _stars.value)) {
+            tapPlace(level)
             return
         }
         when (level) {
-            is ChallengeLevel -> openMission(level.mission)
+            is ChallengeLevel -> openMission(level)
             is BonusLevel -> startBonus(level)
         }
     }
 
-    /** Says what to do on the map. */
-    fun sayMapHelp() {
-        val current = LevelMap.current(_stars.value)
-        speaker.sayText(current?.let { "Tap the bouncing level ${it.number} to play!" } ?: "You finished every level! Hooray!")
-    }
-
-    fun openMission(mission: Mission) {
+    private fun openMission(level: ChallengeLevel) {
+        val pup = _pup.value ?: Crew.all.first()
+        val mission = TownMap.missionFor(level, pup)
         endRun()
-        _screen.value = Screen.Briefing(mission)
+        _screen.value = Screen.Briefing(level, mission)
         speaker.sayText(mission.story)
     }
 
-    /** "Play again" from the level done screen. */
+    /** Hear the briefing story again. */
+    fun sayStory(mission: Mission) = speaker.sayText(mission.story)
+
+    /** "Play again" from the place done screen. */
     fun replay(level: Level) = when (level) {
-        is ChallengeLevel -> startMission(level.mission)
+        is ChallengeLevel -> startMission(TownMap.missionFor(level, _pup.value ?: Crew.all.first()))
         is BonusLevel -> startBonus(level)
+    }
+
+    /** "Next stop" from the place done screen: back to the map, where the pup drives on by itself. */
+    fun nextStop(next: Level) {
+        endRun()
+        _screen.value = Screen.Map(next.hood, autoGo = true)
     }
 
     // ---- Practice ----
@@ -350,15 +464,17 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun finish(levelId: String, stars: Int) {
-        val level = LevelMap.byId(levelId) ?: return goHome()
-        val before = _stars.value
+        val level = TownMap.byId(levelId) ?: return goHome()
         progress.record(level.id, stars)
         _stars.value = progress.allStars()
-        val newPup = LevelMap.newPup(before, _stars.value)
-        _screen.value = Screen.LevelComplete(level, stars, LevelMap.next(level), newPup)
+        val next = TownMap.next(level)
+        _screen.value = Screen.LevelComplete(level, stars, next)
         speaker.sayText(
-            newPup?.let { "Level ${level.number} done! ${it.name} moved into the pup house!" }
-                ?: "Level ${level.number} done! Great job!",
+            when {
+                level is ChallengeLevel -> "Hooray! You helped the ${level.place.friend.name}!"
+                next != null -> "What a party! ${TownMap.hoods[next.hood].name} is open!"
+                else -> "What a party! You helped everyone in town!"
+            },
         )
     }
 

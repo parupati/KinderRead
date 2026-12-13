@@ -3,27 +3,25 @@ package app.kinderread.game
 /** Something for the pup house, unlocked by collecting stars. */
 data class Treat(val emoji: String, val name: String, val starsNeeded: Int)
 
-/** Pups move in as the child goes along the level map (see [LevelMap.pupsHome]); stars unlock treats. */
+/** Every pup lives in the pup house from the start; stars from the town unlock treats. */
 object PupHouse {
 
     val crew: List<Pup> get() = Crew.all
 
+    /** Spread over the town's 90 stars (30 places, 3 stars each). */
     val treats: List<Treat> = listOf(
-        Treat("🦴", "bone", 5),
-        Treat("🎾", "ball", 15),
-        Treat("🥣", "food bowl", 30),
-        Treat("🧸", "teddy", 50),
-        Treat("🛏️", "comfy bed", 75),
-        Treat("🎀", "bow", 100),
-        Treat("👑", "crown", 135),
-        Treat("🏆", "trophy", 170),
+        Treat("🦴", "bone", 3),
+        Treat("🎾", "ball", 8),
+        Treat("🥣", "food bowl", 15),
+        Treat("🧸", "teddy", 25),
+        Treat("🛏️", "comfy bed", 35),
+        Treat("🎀", "bow", 50),
+        Treat("👑", "crown", 65),
+        Treat("🏆", "trophy", 80),
     )
 
-    /** Stars on the level map only, so old saved mission stars don't count twice. */
-    fun totalStars(stars: Map<String, Int>): Int = LevelMap.levels.sumOf { LevelMap.stars(it, stars) }
-
-    /** Names of the pups living in the house. */
-    fun pupsHome(stars: Map<String, Int>): Set<String> = LevelMap.pupsHome(stars).map { it.name }.toSet()
+    /** Stars from the town only, so stars saved by older versions don't count twice. */
+    fun totalStars(stars: Map<String, Int>): Int = TownMap.levels.sumOf { TownMap.stars(it, stars) }
 
     fun unlockedTreats(stars: Map<String, Int>): List<Treat> {
         val total = totalStars(stars)
