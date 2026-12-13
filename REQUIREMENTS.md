@@ -26,13 +26,14 @@ Last updated: 2026-12-13.
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| H-1 | The app opens at Rescue HQ. | Done |
+| H-1 | The app opens at Rescue HQ. | Removed (replaced by H-9) |
+| H-9 | The first time, the app opens at the pup picker (T-1). After that it opens at the town map, on the neighbourhood the child is in. | Pending |
 | H-2 | Rescue HQ shows the badge shelf, a "Visit the pup house" button, the three mission groups (Rescue, Fix-it, Power-up) and a "Practice words" button. | Removed (replaced by H-6) |
 | H-3 | Each mission card shows its pup, title and best stars so far. | Removed (chapter cards in ST-2 show this) |
 | H-4 | System Back from any screen returns to Rescue HQ. Leaving mid-mission discards that run. | Removed (replaced by H-7) |
 | H-5 | Mission group headers on Rescue HQ can be expanded and collapsed. | Removed (never reached `main`; replaced by story mode) |
 | H-6 | Rescue HQ is a story map: the five story cards (each showing its chapter badges), then "Pup house" and "Practice" buttons. The story to play next bounces. | Removed (replaced by the level map, L-1) |
-| H-8 | System Back, and the 🏠 / ⬅️ / 🗺️ buttons, return to the level map from anywhere. Leaving mid-level discards that run. | Pending |
+| H-8 | System Back, and the 🏠 / ⬅️ / 🗺️ buttons, return to the town map from anywhere (the first-time pup picker has no map to go back to, so Back leaves the app there). Leaving mid-game discards that run. | Pending |
 | H-7 | Back from a chapter (briefing, game or Chapter done) returns to its story page; Back from a story page, the story party, Practice or the pup house returns to Rescue HQ. Leaving mid-chapter discards that run. | Removed (replaced by H-8) |
 
 ## 3. Practice (word and sentence cards)
@@ -56,14 +57,34 @@ Last updated: 2026-12-13.
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| L-1 | Rescue HQ is a level map: one winding path of 60 numbered level dots joined by a line, scrolling upward (level 1 at the bottom). A header shows total stars, "Level N of 60", a progress bar, "Pup house" and "Practice" buttons, and a 🔊 button that says what to do. | Pending |
-| L-2 | Done levels show 1 to 3 stars and a gold path; the level to play next is orange, bounces, and has the leader pup beside it; later levels are locked (🔒). Tapping a locked level says "Play level N first! It's the bouncing one." Done levels can be replayed. The map opens scrolled to the current level. | Pending |
-| L-3 | Each challenge level plays a random game (trace letters, read and match, or build a word), never the same game twice in a row; a small icon on the dot shows which. The map is built from a fixed seed (`game/Levels.kt`), so it is the same every time and saved stars always match their level. | Pending |
-| L-4 | Sounds get harder along the path: about 10 levels each of short a, short i, short o, short u & e, then sh ch th ee. Each level reuses that stage's mission story and words; trace levels pick 3 of that stage's letters. | Pending |
-| L-5 | Every 5th level is a gift-box bonus round, picked at random (never the same twice in a row; the first one is balloons): **Balloon pop** (pop 10 balloons, the voice counts them), **Counting** (count 2 to 10 pictures, tap the number out of 3), **Adding** (two groups of pictures, sum up to 10, tap the answer out of 3), **Catch the letters** (letters fall in 4 lanes; tap 5 that make the spoken sound; wrong ones just say "Oops"). | Pending |
-| L-6 | Every finished level opens a "Level N done!" screen with its stars, balloons to pop, a bouncing "Next level" (or "Next: bonus!") button, "Play again" and "Map". | Pending |
-| L-7 | Stars: 3 for no mistakes, 2 for one or two, 1 for more or for finishing a build-a-word level with a hint (M-9). Tracing keeps its neatness stars (M-6). Balloon pop always gives 3. | Pending |
-| L-8 | One pup is home from the start, and a new pup moves into the pup house every 10 levels done (7 pups by level 60). The map shows each waiting pup beside its level, and the level done screen announces the new pup. | Pending |
+| L-1 | Rescue HQ is a level map: one winding path of 60 numbered level dots joined by a line, scrolling upward (level 1 at the bottom). A header shows total stars, "Level N of 60", a progress bar, "Pup house" and "Practice" buttons, and a 🔊 button that says what to do. | Removed (replaced by the town map, T-1 to T-12) |
+| L-2 | Done levels show 1 to 3 stars and a gold path; the level to play next is orange, bounces, and has the leader pup beside it; later levels are locked (🔒). Tapping a locked level says "Play level N first! It's the bouncing one." Done levels can be replayed. The map opens scrolled to the current level. | Removed (replaced by the town map, T-1 to T-12) |
+| L-3 | Each challenge level plays a random game (trace letters, read and match, or build a word), never the same game twice in a row; a small icon on the dot shows which. The map is built from a fixed seed (`game/Levels.kt`), so it is the same every time and saved stars always match their level. | Removed (replaced by the town map, T-1 to T-12) |
+| L-4 | Sounds get harder along the path: about 10 levels each of short a, short i, short o, short u & e, then sh ch th ee. Each level reuses that stage's mission story and words; trace levels pick 3 of that stage's letters. | Removed (replaced by the town map, T-1 to T-12) |
+| L-5 | Every 5th level is a gift-box bonus round, picked at random (never the same twice in a row; the first one is balloons): **Balloon pop** (pop 10 balloons, the voice counts them), **Counting** (count 2 to 10 pictures, tap the number out of 3), **Adding** (two groups of pictures, sum up to 10, tap the answer out of 3), **Catch the letters** (letters fall in 4 lanes; tap 5 that make the spoken sound; wrong ones just say "Oops"). | Removed (replaced by the town map, T-1 to T-12) |
+| L-6 | Every finished level opens a "Level N done!" screen with its stars, balloons to pop, a bouncing "Next level" (or "Next: bonus!") button, "Play again" and "Map". | Removed (replaced by the town map, T-1 to T-12) |
+| L-7 | Stars: 3 for no mistakes, 2 for one or two, 1 for more or for finishing a build-a-word level with a hint (M-9). Tracing keeps its neatness stars (M-6). Balloon pop always gives 3. | Removed (replaced by the town map, T-1 to T-12) |
+| L-8 | One pup is home from the start, and a new pup moves into the pup house every 10 levels done (7 pups by level 60). The map shows each waiting pup beside its level, and the level done screen announces the new pup. | Removed (replaced by the town map, T-1 to T-12) |
+
+## 2b. Town map adventure (frozen 2026-12-13)
+
+Agreed with the person from the mockups (layout A, one neighbourhood per screen). The family
+build uses the show pup names (C-5) with our own drawings (C-6).
+
+| Id | Requirement | Status |
+|----|-------------|--------|
+| T-1 | **Pick your pup.** "Who will help today?" (spoken) shows all 7 pups as drawn faces with names in a 3-column grid, and a big card for the picked pup with its job, vehicle and hello line. Tapping a pup picks it and plays its hello line. A big "Let's go!" saves the choice and opens the map. The pup button on the map opens the picker again. | Pending |
+| T-2 | **The town** has 5 neighbourhoods, one per sound group, in order: Town Square (short a), Sunny Farm (short i), Rocky Hills (short o), Rainy Woods (short u & e), Seaside (sh ch th ee). Each has 5 places, then a bonus party place: 30 stops in all (`game/Town.kt`). | Pending |
+| T-3 | **The map** shows one neighbourhood on one screen, with no scrolling: a zigzag road from the start (Pup HQ in Town Square, a welcome sign elsewhere) up through its 6 places to a sign for the next neighbourhood. Each place is a building we draw ourselves, with its name and 0 to 3 stars under it. The top bar has the chosen pup (to change pup), the neighbourhood name with 🔊, the star total and the town book. The bottom has one big Go button. | Pending |
+| T-4 | **Travel.** The pup stands at the last place finished (at the start before any). The road already travelled is gold. The next place pulses with the friend who needs help there. Go, or tapping that place, drives the pup along the road to it in about 1.5 seconds, then the place opens. Go says "Go!", "Go to the bonus!" or "On to" the next neighbourhood, and "You helped everyone!" at the very end. | Pending |
+| T-5 | **Places.** Each place has a friend to help (a kitten at the bakery, a chick at the farm…) and a short story read aloud on arrival that names the chosen pup; the child taps "Go, go, go!" to start. Each place plays a random reading game (read and match, build a word, or trace letters), never the same game twice in a row. The town is built from a fixed seed, so it is the same every time and saved stars always match their place. | Pending |
+| T-6 | **Short stops.** A place uses the words (or letters) of its neighbourhood's sound group and lasts 3 words or 3 letters, about 2 minutes. | Pending |
+| T-7 | **Order.** Places open one at a time. Tapping a place that isn't open yet says kindly who to help first. A finished place can be tapped to play again; a worse score never lowers its stars. A neighbourhood opens when the party at the end of the one before it is finished. | Pending |
+| T-8 | **Bonus party** at the end of each neighbourhood: one of balloon pop (pop 10), counting (2 to 10), adding (sum up to 10) or catch the letters (catch 5 that make the spoken sound). The first party is balloons; never the same bonus twice in a row. A bonus can't be failed. | Pending |
+| T-9 | **Stars** at every place: 3 for no mistakes, 2 for one or two, 1 for more, or for a build-a-word stop finished with a hint (M-9). Tracing keeps its neatness stars (M-6). Balloon pop always gives 3. | Pending |
+| T-10 | **Place done** screen: "Hooray!", the pup with the friend it helped, 1 to 3 stars, a card showing the next place and its friend, a bouncing "Next stop" (back to the map, where the pup drives on by itself), "Play again" and "Map", and a few balloons to pop. After a party, it says the next neighbourhood is open. | Pending |
+| T-11 | **My town book**: total stars with a bar to the next pup house treat, a card per neighbourhood (sound group, stars per place, Done / Here now / Not open yet; an open one can be tapped to show its map), "Friends we helped" (one sticker per finished place) and buttons for the Pup house and Practice. | Pending |
+| T-12 | Every screen says what to do when it opens and has a 🔊 to hear it again. Tap targets are at least 64 dp. | Pending |
 
 ## 3a. Story mode
 
@@ -97,11 +118,13 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | Id | Requirement | Status |
 |----|-------------|--------|
 | B-1 | The best stars per mission are saved on the phone and survive restarts. A worse score never lowers the best. | Removed (replaced by B-5) |
-| B-5 | The best stars per level (`stars_level-N`) are saved on the phone and survive restarts. A worse score never lowers the best. Stars from the old mission list are no longer counted. | Pending |
+| B-5 | The best stars per level (`stars_level-N`) are saved on the phone and survive restarts. A worse score never lowers the best. Stars from the old mission list are no longer counted. | Removed (replaced by B-7) |
+| B-7 | The best stars per town place (`stars_town-N`, N = 1 to 30) are saved on the phone and survive restarts. A worse score never lowers the best. Stars from older versions are not counted. | Pending |
 | B-2 | The badge shelf on Rescue HQ shows each earned badge. | Removed (each story card shows its earned badges, H-6) |
 | B-3 | Pup house: a pup moves in after the child finishes any mission with that pup. Tapping a pup plays its hello line. | Removed (replaced by L-8 and B-6) |
-| B-6 | Pup house shows each pup's drawn face once they live there ("Moves in at level N!" before that). Tapping a pup plays its hello line. | Pending |
-| B-4 | Total stars unlock treats at 5, 15, 30, 50, 75, 100, 135 and 170 stars (bone, ball, food bowl, teddy, comfy bed, bow, crown, trophy), and the next treat to aim for is shown. Thresholds were raised for the 60-level map (180 stars max). | Pending |
+| B-6 | Pup house shows each pup's drawn face once they live there ("Moves in at level N!" before that). Tapping a pup plays its hello line. | Removed (replaced by B-8) |
+| B-8 | Pup house: all 7 pups live there from the start, with their drawn faces and the treats earned. Tapping a pup plays its hello line. | Pending |
+| B-4 | Total stars unlock treats at 3, 8, 15, 25, 35, 50, 65 and 80 stars (bone, ball, food bowl, teddy, comfy bed, bow, crown, trophy), and the next treat to aim for is shown. Thresholds fit the 30-place town (90 stars max). | Pending |
 
 ## 6. Characters and content
 
@@ -122,7 +145,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | S-2 | No accounts, no sign-in, no personal data (name, age, voice, photo, location, device id). | Done |
 | S-3 | No analytics, ads, tracking, crash reporting or third-party SDKs. | Done |
 | S-4 | No in-app purchases, web links or store links. | Done |
-| S-5 | The only stored data is best stars per level, in app-private storage. | Pending |
+| S-5 | The only stored data is best stars per town place and which of the 7 pups was picked, in app-private storage. Neither is personal. | Pending |
 | S-6 | No microphone, camera or free-text input. | Done |
 | S-7 | Phonics clips are replaced with our own or commercially licensed recordings before any store or paid release. Now: single letters are CC0 (nemophones), letter teams are takes from Apache-2.0/MIT voice models (Phonics Studio); the non-commercial MBROLA clips are gone. | Done |
 | S-8 | Before a store release: turn off or limit backup (`allowBackup`), enable minify, add release signing, add a parental gate in front of the voice-installer button. | Planned (blocks release) |
@@ -148,4 +171,5 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-12 | CLAUDE.md now carries the senior designer and security-first rules, adapted to an offline kids app. Added S-9 (supply chain), a STRIDE threat model and health checks 10 and 11 in the architecture doc. |
 | 2026-12-12 | Cleaner letter sounds: replaced the robotic, non-commercial MBROLA clips with CC0 and Apache-2.0/MIT recordings, trimmed and loudness-matched by a new build script. Added R-12 (first written as R-8, renumbered on merge); S-7 is Done. |
 | 2026-12-13 | Merged story mode and the cleaner letter sounds into `main`; their rows are now Done. |
+| 2026-12-13 | Town map adventure frozen with the person from mockups (T-1 to T-12): pick a pup, travel a town of 5 neighbourhoods and 30 places, bonus party at the end of each. Replaces the level map (L-1 to L-8 removed), which never reached `main`. Opens at the picker the first time (H-9), stars per place (B-7), all pups home (B-8), treats rescaled (B-4), picked pup stored (S-5). |
 | 2026-12-13 | Level map (L-1 to L-8) replaces story mode (ST-1 to ST-5, H-6, H-7 removed): 60 levels with random games that get harder, a bonus round every 5 levels (balloons, counting, adding, catching letters), a new pup every 10 levels. Hint now gives 1 star (M-9). Stars saved per level (B-5, S-5), treats rescaled (B-4). Family build uses the show pup names, in `game/Crew.kt` only, with our own drawn faces (C-5, C-6); S-10 swaps them back before any release. |
