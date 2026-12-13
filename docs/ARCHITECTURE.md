@@ -5,7 +5,7 @@ It is also a **health check**: every diagram and rule below states something tha
 true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
 If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
 
-Last verified against branch `claude/story-mode`: 2026-12-12 (story mode, not on `main` yet).
+Last verified against `main`: 2026-12-13 (story mode and cleaner letter sounds merged).
 
 ---
 
@@ -287,7 +287,7 @@ flowchart LR
 | Id | Item | Status |
 |----|------|--------|
 | H1 | `android:allowBackup="true"` lets Android back up the star counts. Harmless today (no personal data), but set `allowBackup="false"` or add `dataExtractionRules` before any personal data is stored. | Open |
-| H2 | Phonics clips were made with the MBROLA us1 voice (non-commercial licence). Replaced with CC0 and Apache-2.0/MIT clips (see 5.3). Before a store release, re-check the model licences named in Phonics Studio's AUDIO-LICENSES.md. | Fixed on branch, pending approval |
+| H2 | Phonics clips were made with the MBROLA us1 voice (non-commercial licence). Replaced with CC0 and Apache-2.0/MIT clips (see 5.3). Before a store release, re-check the model licences named in Phonics Studio's AUDIO-LICENSES.md. | Fixed |
 | H3 | Release build has `isMinifyEnabled = false` and no signing config; only debug APKs exist. Needed before a store release. | Open, blocks release |
 | H4 | The "install voice" button opens system Settings without a parental gate. Play Families prefers a grown-up check before leaving the app. | Open |
 | H5 | `releases/KinderRead-games.apk` is a debug-signed APK committed to the repo (force-added past `.gitignore`). Fine for family testing; never ship it as a release. | Accepted |
