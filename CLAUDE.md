@@ -169,10 +169,11 @@ mandatory and the architecture doc must be updated first:
 - **No Paw Patrol** (or any other franchise) names, art, logos, catchphrases or music, even
   though the child loves it. Health check 6 guards this.
 - Pictures are emoji. Any new art or audio must be our own or properly licensed.
-- Phonics clips (`res/raw/phonics_*.ogg`) come from `tools/phonics/generate_clips.py` using the
-  MBROLA us1 voice, which is **non-commercial only**. Keep clip keys in sync with
-  `data/Phonics.kt`. Replace them before any store or paid release. Text-to-speech says letter
-  names, not sounds, so letter sounds must use clips.
+- Phonics clips (`res/raw/phonics_*.ogg`) are built by `tools/phonics/build_clips.py` from the
+  sources in `tools/phonics/sources.json` (CC0, Apache-2.0 or MIT only; never a non-commercial
+  or cloned-real-voice source). Keep clip keys in sync with `data/Phonics.kt`. Let the person
+  hear new clips on a listening page before swapping them. Text-to-speech says letter names, not
+  sounds, so letter sounds must use clips.
 
 ### Git, review and delivery
 - Work on the session's `claude/...` branch. Don't push to `main` until the person approves.

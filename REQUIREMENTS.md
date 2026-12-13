@@ -45,6 +45,7 @@ Last updated: 2026-12-12.
 | R-5 | **Sound it out** says each letter group with a pause, lighting it up, then the whole word ("c… a… t… cat"). | Done |
 | R-6 | Tapping a letter plays its *sound* (phonics), not its name. Sight-word letters say the letter name. | Done |
 | R-7 | Letter sounds use recorded clips for 32 sounds (a e i o u ee oo ai oa, consonants, sh ch th ng); k/ck share c, ay shares ai, ll/ss/ff share l/s/f. | Done |
+| R-8 | Letter-sound clips sound clean: no robotic voice, no click or breath at the start or end, no added "uh" after stop sounds, and every clip plays at the same loudness. Built by `tools/phonics/build_clips.py` from the sources in `tools/phonics/sources.json`. | Pending |
 | R-8 | On a sentence card, tapping a word says that word; sliding a finger along the sentence reads each word as the finger reaches it, without cutting words off. | Done |
 | R-9 | Vowels are red and consonants blue. | Done |
 | R-10 | If no English voice is installed, a banner explains it and offers to open the voice installer. | Done |
@@ -105,7 +106,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | S-4 | No in-app purchases, web links or store links. | Done |
 | S-5 | The only stored data is best stars per mission, in app-private storage. | Done |
 | S-6 | No microphone, camera or free-text input. | Done |
-| S-7 | Phonics clips are replaced with our own or commercially licensed recordings before any store or paid release (current MBROLA us1 voice is non-commercial only). | Planned (blocks release) |
+| S-7 | Phonics clips are replaced with our own or commercially licensed recordings before any store or paid release. Now: single letters are CC0 (nemophones), letter teams are takes from Apache-2.0/MIT voice models (Phonics Studio); the non-commercial MBROLA clips are gone. | Pending |
 | S-8 | Before a store release: turn off or limit backup (`allowBackup`), enable minify, add release signing, add a parental gate in front of the voice-installer button. | Planned (blocks release) |
 | S-9 | Dependencies are pinned to exact versions. Before a store release, turn on Gradle dependency verification and a wrapper checksum. | Done (pinning), Planned (verification) |
 
@@ -126,3 +127,4 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-12 | First version, written from the code on `main` (`d78b456`): practice decks, swipe-to-read, recorded phonics, rescue, fix-it and power-up missions, badges, pup house. Added H-5 as pending. |
 | 2026-12-12 | Story mode (ST-1 to ST-5) with balloon party, build-a-word hint (M-9). Rescue HQ is now a story map (H-6, H-7); expand/collapse headers (H-5), mission groups (H-2, H-3), HQ badge shelf (B-2) and Back-always-home (H-4) removed. |
 | 2026-12-12 | CLAUDE.md now carries the senior designer and security-first rules, adapted to an offline kids app. Added S-9 (supply chain), a STRIDE threat model and health checks 10 and 11 in the architecture doc. |
+| 2026-12-12 | Cleaner letter sounds: replaced the robotic, non-commercial MBROLA clips with CC0 and Apache-2.0/MIT recordings, trimmed and loudness-matched by a new build script. Added R-8; S-7 moves to Pending. |

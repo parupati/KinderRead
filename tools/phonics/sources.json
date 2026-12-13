@@ -1,0 +1,165 @@
+{
+  "_note": "Where each phonics clip comes from. URLs are pinned to a commit. Letter teams: pick another take in the same folder of Phonics Studio if one sounds wrong, but only from Apache-2.0/MIT models (see its AUDIO-LICENSES.md).",
+  "clips": {
+    "a": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/a.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "e": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/e.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "i": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/i.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "o": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/o.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "u": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/u.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "b": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/b.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "c": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/c.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "d": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/d.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "f": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/f.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "g": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/g.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "h": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/h.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "j": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/j.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "l": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/l.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "m": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/m.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "n": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/n.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "p": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/p.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "r": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/r.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "s": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/s.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "t": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/t.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "v": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/v.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "w": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/w.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "x": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/x.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "y": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/y.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "z": {
+      "url": "https://raw.githubusercontent.com/tavinathanson/nemophones/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin/z.wav",
+      "license": "CC0-1.0",
+      "credit": "nemophones (marin voice)"
+    },
+    "ai": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/long-a/11.mp3",
+      "license": "Apache-2.0",
+      "credit": "Phonics Studio take, CosyVoice3 model"
+    },
+    "ee": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/long-e/1.mp3",
+      "license": "Apache-2.0",
+      "credit": "Phonics Studio take, Kokoro model"
+    },
+    "oa": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/long-o/5.mp3",
+      "license": "Apache-2.0",
+      "credit": "Phonics Studio take, Parler-TTS model"
+    },
+    "oo": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/long-oo/1.mp3",
+      "license": "Apache-2.0",
+      "credit": "Phonics Studio take, Kokoro model"
+    },
+    "sh": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/digraph-sh/6.mp3",
+      "license": "Apache-2.0",
+      "credit": "Phonics Studio take, Parler-TTS model"
+    },
+    "ch": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/digraph-ch/18.mp3",
+      "license": "Apache-2.0",
+      "credit": "Phonics Studio take, Zonos model"
+    },
+    "th": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/digraph-th-quiet/12.mp3",
+      "license": "Apache-2.0",
+      "credit": "Phonics Studio take, CosyVoice3 model"
+    },
+    "ng": {
+      "url": "https://raw.githubusercontent.com/Orenda-Project/phonics-studio/1b9fb05d8e1a883628ce2d286cbde33359947597/public/voices/us/digraph-ng/3.mp3",
+      "license": "MIT",
+      "credit": "Phonics Studio take, Chatterbox model"
+    }
+  }
+}
