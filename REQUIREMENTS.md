@@ -156,7 +156,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (56 today). Tests pass before any push to `main`. | Done |
+| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (60 today). Tests pass before any push to `main`. | Done |
 | Q-2 | Each change is tested by the person on a real phone using a debug APK delivered in the project chat. | Done |
 | Q-3 | `REQUIREMENTS.md` and `docs/ARCHITECTURE.md` are updated in the same commit as the code change. | Done |
 

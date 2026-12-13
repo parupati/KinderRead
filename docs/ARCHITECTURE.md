@@ -377,7 +377,7 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rlE "^import android" app/src/main/java/app/kinderread/data app/src/main/java/app/kinderread/game
    ```
-8. **Unit tests pass** on the PC (56 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
+8. **Unit tests pass** on the PC (60 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
    ```powershell
    .\gradlew.bat testDebugUnitTest
    ```
