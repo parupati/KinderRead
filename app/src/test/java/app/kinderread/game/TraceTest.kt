@@ -96,7 +96,10 @@ class PupHouseTest {
         assertEquals(listOf("🦴", "🎾", "🥣"), PupHouse.unlockedTreats(stars).map { it.emoji })
         assertEquals("🧸", PupHouse.nextTreat(stars)?.emoji)
         val max = TownMap.TOTAL * 3
-        assertEquals(90, max)
+        assertEquals(258, max)
+        // The first eight treats still fit the first 30 places (90 stars), as before the town grew.
+        assertEquals(8, PupHouse.treats.count { it.starsNeeded <= 90 })
+        assertEquals(13, PupHouse.treats.size)
         assertTrue(PupHouse.treats.all { it.starsNeeded <= max })
         assertEquals(PupHouse.treats.sortedBy { it.starsNeeded }, PupHouse.treats)
         assertEquals(null, PupHouse.nextTreat(doneUpTo(TownMap.TOTAL, 3)))

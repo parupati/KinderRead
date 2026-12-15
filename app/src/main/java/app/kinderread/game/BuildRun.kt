@@ -1,5 +1,6 @@
 package app.kinderread.game
 
+import app.kinderread.data.CardKind
 import app.kinderread.data.Phonics
 import app.kinderread.data.ReadingCard
 import kotlin.random.Random
@@ -99,11 +100,21 @@ data class BuildRun(
          * hearing the middle sound) and a consonant that isn't in the word.
          */
         fun roundFor(word: ReadingCard, random: Random): BuildRound {
+            if (word.kind == CardKind.SENTENCE) return sentenceRound(word, random)
             val needed = word.parts.map { it.display }
             val vowel = SHORT_VOWELS.filter { it !in needed }.random(random)
             val consonant = CONSONANTS.filter { it !in needed }.random(random)
             val letters = (needed + vowel + consonant).shuffled(random)
             return BuildRound(word, letters.mapIndexed { i, l -> Tile(i, l) })
+        }
+
+        /** A sentence's words plus one word that isn't in it (G-9). */
+        private fun sentenceRound(sentence: ReadingCard, random: Random): BuildRound {
+            val needed = sentence.parts.map { it.display }
+            val inSentence = sentence.parts.map { it.spoken.lowercase() }.toSet()
+            val decoy = QuizContent.SENTENCE_DECOYS.filter { it !in inSentence }.random(random)
+            val words = (needed + decoy).shuffled(random)
+            return BuildRound(sentence, words.mapIndexed { i, w -> Tile(i, w) })
         }
 
         /** Whether [letters] is a vowel sound, for colouring the tile. */

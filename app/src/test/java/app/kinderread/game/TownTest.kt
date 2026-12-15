@@ -16,36 +16,83 @@ class TownTest {
     private fun doneUpTo(n: Int, stars: Int = 2): Map<String, Int> = levels.take(n).associate { it.id to stars }
 
     @Test
-    fun theTownHasFiveNeighbourhoodsOfSixPlaces() {
-        assertEquals(5, TownMap.hoods.size)
-        assertEquals(30, TownMap.TOTAL)
-        assertEquals((1..30).toList(), levels.map { it.number })
+    fun theTownHasFiveSoundNeighbourhoodsThenSevenBiggerOnes() {
+        assertEquals(12, TownMap.hoods.size)
+        assertEquals(86, TownMap.TOTAL)
+        assertEquals((1..86).toList(), levels.map { it.number })
         assertEquals(levels.size, levels.map { it.id }.toSet().size)
         levels.forEach { assertEquals(it, TownMap.byId(it.id)) }
         assertNull(TownMap.byNumber(0))
-        assertNull(TownMap.byNumber(31))
+        assertNull(TownMap.byNumber(87))
         TownMap.hoods.forEachIndexed { i, hood ->
             assertEquals(i, hood.index)
-            assertEquals(TownMap.PLACES_PER_HOOD, hood.places.size)
+            val size = if (i < TownMap.SOUND_HOODS) TownMap.PLACES_PER_HOOD else TownMap.NEW_PLACES_PER_HOOD
+            assertEquals(size, hood.places.size)
+            assertEquals(i >= TownMap.SOUND_HOODS, hood.stops.isNotEmpty())
             val inHood = TownMap.levelsIn(i)
-            assertEquals((0 until 6).toList(), inHood.map { it.spot })
-            assertTrue(inHood.all { it.hood == i && it.stage == i })
+            assertEquals((0 until size).toList(), inHood.map { it.spot })
+            assertTrue(inHood.all { it.hood == i && it.stage == minOf(i, TownMap.SOUND_HOODS - 1) })
         }
+    }
+
+    /** The child's saved stars must still match their places after the town grows (G-1). */
+    @Test
+    fun theFirstThirtyPlacesNeverChange() {
+        val snapshot = levels.take(30).joinToString(";") { l ->
+            when (l) {
+                is ChallengeLevel -> "${l.number}:${l.mission.kind}:${l.mission.letters.joinToString(",")}"
+                is BonusLevel -> "${l.number}:B:${l.kind}"
+            }
+        }
+        assertEquals(
+            "1:TRACE:t,a,h;2:BUILD:;3:MATCH:;4:TRACE:m,t,h;5:MATCH:;6:B:BALLOONS;7:BUILD:;8:MATCH:;9:TRACE:n,g,i;10:BUILD:;11:TRACE:n,g,s;12:B:CATCH;13:BUILD:;14:MATCH:;15:BUILD:;16:TRACE:d,f,l;17:BUILD:;18:B:ADD;19:MATCH:;20:TRACE:j,r,k;21:BUILD:;22:MATCH:;23:TRACE:u,e,k;24:B:BALLOONS;25:BUILD:;26:MATCH:;27:TRACE:y,z,w;28:BUILD:;29:MATCH:;30:B:ADD",
+            snapshot,
+        )
+        assertEquals("town-30", levels[29].id)
+        assertEquals("Seaside", TownMap.hoods[levels[29].hood].name)
+    }
+
+    @Test
+    fun theNewNeighbourhoodsPlayTheirFixedGamesInOrder() {
+        TownMap.hoods.drop(TownMap.SOUND_HOODS).forEach { hood ->
+            val inHood = TownMap.levelsIn(hood.index)
+            hood.stops.forEachIndexed { spot, stop ->
+                val m = (inHood[spot] as ChallengeLevel).mission
+                when (stop) {
+                    is Stop.Ask -> { assertEquals(MissionKind.QUIZ, m.kind); assertEquals(stop.topic, m.quiz) }
+                    is Stop.TraceNumbers -> { assertEquals(MissionKind.TRACE, m.kind); assertEquals(stop.digits, m.letters) }
+                    Stop.BuildSentences -> {
+                        assertEquals(MissionKind.BUILD, m.kind)
+                        assertTrue(m.words.isNotEmpty() && m.words.all { it.kind == app.kinderread.data.CardKind.SENTENCE })
+                    }
+                }
+            }
+            assertTrue(inHood.last() is BonusLevel)
+        }
+        // Every number 0 to 9 is traced somewhere, and every topic is played somewhere.
+        val traced = TownMap.hoods.flatMap { it.stops }.filterIsInstance<Stop.TraceNumbers>().flatMap { it.digits }
+        assertEquals((0..9).map { "$it" }.toSet(), traced.toSet())
+        val topics = TownMap.hoods.flatMap { it.stops }.filterIsInstance<Stop.Ask>().map { it.topic }.toSet()
+        assertEquals(QuizTopic.entries.toSet(), topics)
+        assertEquals(
+            listOf("Rainbow Park", "Candy Lane", "Number Street", "Snowy Peaks", "Jungle", "Space Station", "Castle"),
+            TownMap.hoods.drop(TownMap.SOUND_HOODS).map { it.name },
+        )
     }
 
     @Test
     fun neighbourhoodsFollowTheSoundGroupsInOrder() {
         assertEquals(
             listOf("Town Square", "Sunny Farm", "Pebble Hills", "Rainy Woods", "Seaside"),
-            TownMap.hoods.map { it.name },
+            TownMap.hoods.take(TownMap.SOUND_HOODS).map { it.name },
         )
-        assertEquals(Missions.match.size, TownMap.hoods.size)
+        assertEquals(Missions.match.size, TownMap.SOUND_HOODS)
         assertEquals(Building.HQ, TownMap.hoods[0].start.building)
     }
 
     @Test
     fun theLastPlaceOfEachNeighbourhoodIsTheBonusPartyAndTheFirstIsBalloons() {
-        levels.forEach { assertEquals(it.spot == 5, it is BonusLevel) }
+        levels.forEach { assertEquals(it.spot == TownMap.hoods[it.hood].places.lastIndex, it is BonusLevel) }
         assertEquals(BonusKind.BALLOONS, (levels[5] as BonusLevel).kind)
         levels.filterIsInstance<BonusLevel>().forEach { assertEquals(Building.PARK, it.place.building) }
     }
@@ -53,16 +100,17 @@ class TownTest {
     @Test
     fun everyReadingPlaceHasItsOwnFriend() {
         val friends = levels.filterIsInstance<ChallengeLevel>().map { it.place.friend }
-        assertEquals(25, friends.size)
-        assertEquals(25, friends.map { it.emoji }.toSet().size)
-        assertEquals(25, friends.map { it.name }.toSet().size)
+        assertEquals(74, friends.size)
+        assertEquals(74, friends.map { it.emoji }.toSet().size)
+        assertEquals(74, friends.map { it.name }.toSet().size)
     }
 
     @Test
     fun anySeedGivesVariedGamesWithTheRightSoundsAndShortStops() {
         repeat(30) { seed ->
             val town = TownMap.build(Random(seed))
-            val challenges = town.filterIsInstance<ChallengeLevel>()
+            // Random games are only in the first five neighbourhoods; the later ones are fixed.
+            val challenges = town.filterIsInstance<ChallengeLevel>().filter { it.hood < TownMap.SOUND_HOODS }
             challenges.zipWithNext().forEach { (a, b) ->
                 assertNotEquals("same game twice in a row", a.mission.kind, b.mission.kind)
             }
@@ -78,8 +126,11 @@ class TownTest {
                     }
                     MissionKind.MATCH -> assertEquals(Missions.match[level.stage].words, m.words)
                     MissionKind.BUILD -> assertEquals(Missions.build[level.stage].words, m.words)
+                    MissionKind.QUIZ -> error("no quiz in the first five neighbourhoods")
                 }
             }
+            // The first 30 places are the same whatever comes after them.
+            assertEquals(town.take(30), TownMap.build(Random(seed)).take(30))
         }
     }
 
@@ -111,7 +162,8 @@ class TownTest {
             when (m.kind) {
                 MissionKind.MATCH -> assertEquals(3, MissionRun.start(m, Random(1)).rounds.size)
                 MissionKind.BUILD -> assertEquals(3, BuildRun.start(m, Random(1)).rounds.size)
-                MissionKind.TRACE -> assertEquals(3, m.letters.size)
+                MissionKind.TRACE -> assertTrue(m.letters.size in 3..4)
+                MissionKind.QUIZ -> assertEquals(3, QuizRun.start(m.id, m.quiz!!, m.rounds, Random(1)).rounds.size)
             }
         }
     }
@@ -168,15 +220,37 @@ class TownTest {
         assertEquals(levels.first(), TownMap.current(stars))
         assertFalse(TownMap.isHoodOpen(-1, stars))
         assertFalse(TownMap.isHoodOpen(5, stars))
+        assertFalse(TownMap.isHoodOpen(12, stars))
+    }
+
+    @Test
+    fun finishingSeasideOpensRainbowPark() {
+        val stars = doneUpTo(30)
+        assertTrue(TownMap.isHoodOpen(5, stars))
+        assertEquals(5, TownMap.currentHood(stars))
+        assertEquals(levels[30], TownMap.nextIn(5, stars))
+        assertEquals("town-31", levels[30].id)
+        assertFalse(TownMap.isHoodOpen(6, stars))
+    }
+
+    @Test
+    fun quizPlacesTellAStoryAboutTheirTopic() {
+        val level = levels.filterIsInstance<ChallengeLevel>().first { it.mission.kind == MissionKind.QUIZ }
+        val m = TownMap.missionFor(level, Crew.all.first())
+        assertTrue(m.story.contains(m.quiz!!.what))
+        assertTrue(m.story.contains(Crew.all.first().name))
+        val numbers = levels.filterIsInstance<ChallengeLevel>().first { it.mission.letters == listOf("1", "2", "3") }
+        assertTrue(TownMap.missionFor(numbers, Crew.all.first()).story.contains("numbers"))
     }
 
     @Test
     fun theWholeTownCanBeFinished() {
         val all = doneUpTo(TownMap.TOTAL, 3)
         assertNull(TownMap.current(all))
-        assertEquals(4, TownMap.currentHood(all))
-        assertEquals(30, TownMap.doneCount(all))
-        assertEquals(25, TownMap.friendsHelped(all).size)
+        assertEquals(11, TownMap.currentHood(all))
+        assertEquals(86, TownMap.doneCount(all))
+        assertEquals(74, TownMap.friendsHelped(all).size)
+        assertEquals(258, PupHouse.totalStars(all))
         TownMap.hoods.indices.forEach { assertTrue(TownMap.isHoodOpen(it, all)) }
     }
 }

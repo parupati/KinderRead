@@ -35,6 +35,7 @@ fun KinderReadApp(viewModel: ReaderViewModel) {
         Screen.Playing -> PlayingScreen(viewModel)
         Screen.Building -> BuildScreen(viewModel)
         Screen.Tracing -> TraceScreen(viewModel)
+        Screen.Quizzing -> QuizScreen(viewModel)
         Screen.PupHouse -> PupHouseScreen(viewModel)
         is Screen.LevelComplete -> LevelCompleteScreen(
             screen = s,

@@ -170,6 +170,7 @@ private fun TracePad(
         if (score.passed) passed(score.accuracy)
     }
 
+    val what = if (letter.all(Char::isDigit)) "number" else "letter"
     Column(
         modifier.fillMaxWidth().padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -178,9 +179,9 @@ private fun TracePad(
         Text(
             when {
                 cheering -> "Powered up! ⚡"
-                strokes.isNotEmpty() && score.accuracy < TraceScore.MIN_ACCURACY -> "Stay on the grey letter!"
+                strokes.isNotEmpty() && score.accuracy < TraceScore.MIN_ACCURACY -> "Stay on the grey $what!"
                 strokes.isNotEmpty() -> "Keep going! Trace all of it."
-                else -> "Trace the letter with your finger"
+                else -> "Trace the $what with your finger"
             },
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,

@@ -5,9 +5,16 @@ import app.kinderread.data.ReadingCard
 
 /**
  * Rescue missions are read-and-match, fix-it missions build words from letter tiles,
- * and power-up missions trace letters.
+ * power-up missions trace letters, and quiz places ask questions (`Quiz.kt`).
  */
-enum class MissionKind { MATCH, BUILD, TRACE }
+enum class MissionKind {
+    MATCH, BUILD, TRACE, QUIZ;
+
+    companion object {
+        /** The reading games the first five neighbourhoods pick from at random. */
+        val READING: List<MissionKind> = listOf(MATCH, BUILD, TRACE)
+    }
+}
 
 /**
  * One rescue mission: a pup from the crew (`Crew.kt`), a little story, and the words the
@@ -27,6 +34,8 @@ data class Mission(
     val letters: List<String> = emptyList(),
     /** Words to read or build before the mission is done. */
     val rounds: Int = 5,
+    /** For quiz places: what the questions are about. */
+    val quiz: QuizTopic? = null,
 ) {
     val pup: String get() = crew.name
     val pupEmoji: String get() = crew.emoji

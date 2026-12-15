@@ -5,7 +5,7 @@ It is also a **health check**: every diagram and rule below states something tha
 true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
 If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
 
-Last verified against branch `claude/project-thread-7eay74`: 2026-12-13 (town map adventure, pick your pup, bonus parties, family-build pup names, sounds and background music).
+Last verified against branch `claude/project-thread-w85yfh`: 2026-12-15 (bigger town: 7 new neighbourhoods with the question game for math, sight words, sentences, colours, shapes and more; pup picker fix). Earlier: 2026-12-13 town map, sounds and music.
 
 ---
 
@@ -58,7 +58,8 @@ flowchart TB
         Reader[ReaderScreen + WordCard<br/>Practice decks]
         Mission[MissionScreens<br/>briefing, match, complete]
         Build[BuildScreen<br/>fix-it tiles]
-        Trace[TraceScreen<br/>letter tracing]
+        Trace[TraceScreen<br/>letter and number tracing]
+        Quiz[QuizScreen<br/>question game: sums, clock,<br/>words, colours, shapes]
         House[PupHouseScreen]
     end
 
@@ -66,7 +67,8 @@ flowchart TB
 
     subgraph game [game/ : pure game logic]
         Missions[Missions<br/>15 missions]
-        Levels[TownMap<br/>5 neighbourhoods, 30 places]
+        Levels[TownMap<br/>12 neighbourhoods, 86 places]
+        QuizRun[QuizRun + Quiz + QuizContent<br/>36 question topics]
         Bonus[NumberRun / CatchRun / PopRun]
         Mix[SoundMix + BalloonRun<br/>music levels, 10/20 balloons]
         Crew[Crew<br/>pup names, one place]
@@ -78,7 +80,7 @@ flowchart TB
     end
 
     subgraph data [data/ : pure content]
-        Decks[Decks<br/>7 decks]
+        Decks[Decks<br/>9 decks]
         Factory[CardFactory]
         Phonics[Phonics<br/>sound table]
         Card[ReadingCard / Part / Deck]
@@ -91,9 +93,9 @@ flowchart TB
     end
 
     Main[MainActivity] --> App
-    App --> Pick & Map & Book & BonusUI & Reader & Mission & Build & Trace & House
+    App --> Pick & Map & Book & BonusUI & Reader & Mission & Build & Trace & Quiz & House
     ui --> VM
-    VM --> Levels & Bonus & Mix & MissionRun & BuildRun & TraceRun & Store
+    VM --> Levels & Bonus & Mix & MissionRun & BuildRun & TraceRun & QuizRun & Store
     VM --> Sounds
     Levels --> Missions --> Crew
     House --> PupHouse
@@ -131,10 +133,12 @@ stateDiagram-v2
     TownBook --> Practice: Practice
     Briefing --> Playing: Go, go, go! (MATCH)
     Briefing --> Building: Go, go, go! (BUILD)
-    Briefing --> Tracing: Go, go, go! (TRACE)
+    Briefing --> Tracing: Go, go, go! (TRACE: letters or numbers)
+    Briefing --> Quizzing: Go, go, go! (QUIZ)
     Playing --> LevelComplete: 3 words done
     Building --> LevelComplete: 3 words built
     Tracing --> LevelComplete: 3 letters traced
+    Quizzing --> LevelComplete: 3 questions answered
     Bonus --> LevelComplete: bonus done
     LevelComplete --> Map: Next stop (the pup drives on by itself)
     LevelComplete --> Briefing: Play again (reading place)
@@ -146,12 +150,16 @@ stateDiagram-v2
     Playing --> Map: Back (run discarded)
     Building --> Map: Back (run discarded)
     Tracing --> Map: Back (run discarded)
+    Quizzing --> Map: Back (run discarded)
     Bonus --> Map: Back (run discarded)
 ```
 
 Back returns to the town map from anywhere (`ReaderViewModel.goBack`); on the map, or on the
 first-time picker, Back leaves the app. Leaving mid-game throws the run away and saves nothing.
-The town (`game/Town.kt`) is built from a fixed seed, so place N is always the same game; which
+The town (`game/Town.kt`) is built from a fixed seed, so place N is always the same game. The first
+five neighbourhoods pick random reading games; the seven later ones (`town-31` to `town-86`) play
+fixed games and use no randomness, and new neighbourhoods are only added at the end, so the first
+30 places never change (`TownTest.theFirstThirtyPlacesNeverChange`). Which
 places are open, where the pup stands and the friends helped are all worked out from the saved
 stars. The only other stored value is which pup was picked. Speech stops whenever the app goes to the background
 (`MainActivity.onStop`).
@@ -247,7 +255,7 @@ This also keeps it simple to meet COPPA, GDPR-K and the Google Play Families pol
 
 | Data | Where | Leaves the phone? | Personal? |
 |------|-------|-------------------|-----------|
-| Best stars per town place (`stars_town-<N>` ints, 0 to 3, N = 1 to 30). Class: Internal | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
+| Best stars per town place (`stars_town-<N>` ints, 0 to 3, N = 1 to 86). Class: Internal | `SharedPreferences` file `rescue_progress`, `MODE_PRIVATE` | Only through Android's own backup (see 5.4) | No: no name, age, voice, photo or device id |
 | Picked pup (`pup_index`, an int 0 to 6 into `Crew.all`; no name is stored). Class: Internal | Same file | Only through Android's own backup (see 5.4) | No: it is a game choice, not about the child |
 | Music switch (`music_on`, a boolean, default on). Class: Internal | Same file | Only through Android's own backup (see 5.4) | No: a grown-up's sound setting |
 | Current screen, deck, mission run | ViewModel memory | No | No |
@@ -384,7 +392,7 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rlE "^import android" app/src/main/java/app/kinderread/data app/src/main/java/app/kinderread/game
    ```
-8. **Unit tests pass** on the PC (68 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
+8. **Unit tests pass** on the PC (about 85 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
    ```powershell
    .\gradlew.bat testDebugUnitTest
    ```

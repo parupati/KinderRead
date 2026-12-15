@@ -1,5 +1,7 @@
 package app.kinderread.game
 
+import app.kinderread.data.CardKind
+import app.kinderread.data.sentenceCard
 import kotlin.random.Random
 
 /** The fun extra rounds at the party place that ends each neighbourhood. */
@@ -17,9 +19,18 @@ data class Friend(val emoji: String, val name: String)
 /** One place on the map. */
 data class Place(val name: String, val building: Building, val friend: Friend)
 
+/** What a place in the new neighbourhoods plays (REQUIREMENTS G-2). */
+sealed interface Stop {
+    data class Ask(val topic: QuizTopic) : Stop
+    /** Trace these numbers. */
+    data class TraceNumbers(val digits: List<String>) : Stop
+    data object BuildSentences : Stop
+}
+
 /**
- * One neighbourhood of the town: a start point and [TownMap.PLACES_PER_HOOD] places, the last of
- * which is the bonus party. [stage] is its sound group: the index into [Missions.match] and friends.
+ * One neighbourhood of the town: a start point and its places, the last of which is the bonus
+ * party. The first five have one sound group each ([stage] indexes [Missions.match] and friends)
+ * and random reading games; the later ones play their fixed [stops], one per place before the party.
  */
 data class Neighbourhood(
     val index: Int,
@@ -29,21 +40,27 @@ data class Neighbourhood(
     val places: List<Place>,
     /** ARGB colour of the grass. */
     val ground: Long,
+    val stops: List<Stop> = emptyList(),
 ) {
-    val stage: Int get() = index
+    init {
+        require(stops.isEmpty() || stops.size == places.size - 1) { "$name needs one stop per place before the party" }
+    }
+
+    /** Sound stage for the letters games; the later neighbourhoods use the last one. */
+    val stage: Int get() = index.coerceAtMost(TownMap.SOUND_HOODS - 1)
 }
 
 /** One stop on the road: a reading game or the bonus party. */
 sealed interface Level {
     /** 1 to [TownMap.TOTAL], in the order the pup travels. */
     val number: Int
-    /** Which neighbourhood, 0 to 4. */
+    /** Which neighbourhood, 0 to 11. */
     val hood: Int
-    /** Which place in the neighbourhood, 0 to 5 (5 is the party). */
+    /** Which place in the neighbourhood, from 0; the last one is the party. */
     val spot: Int
     val place: Place
-    /** Sound stage, the same as the neighbourhood. */
-    val stage: Int get() = hood
+    /** Sound stage: the neighbourhood's, or the last sound group in the later neighbourhoods. */
+    val stage: Int get() = hood.coerceAtMost(TownMap.SOUND_HOODS - 1)
     /** Key for the saved stars. */
     val id: String get() = "town-$number"
 }
@@ -67,12 +84,19 @@ data class BonusLevel(
 ) : Level
 
 /**
- * The town: 5 neighbourhoods of 6 places, one neighbourhood per sound group. Each place gets a
- * random game, never the same twice in a row. The town is built from a fixed seed, so it is the
- * same every time the app opens and saved stars always match their place.
+ * The town: 5 neighbourhoods of 6 places, one per sound group, where each place gets a random
+ * reading game, never the same twice in a row; then 7 neighbourhoods of 8 places with fixed games
+ * (G-1). The town is built from a fixed seed, so it is the same every time the app opens and saved
+ * stars always match their place. New neighbourhoods are only ever added at the end, so the
+ * places before them never change.
  */
 object TownMap {
+    /** Places in each of the first five neighbourhoods, the party included. */
     const val PLACES_PER_HOOD = 6
+    /** Places in each later neighbourhood, the party included. */
+    const val NEW_PLACES_PER_HOOD = 8
+    /** The first neighbourhoods follow the five sound groups. */
+    const val SOUND_HOODS = 5
     /** Words (or letters) per place, so one stop takes about two minutes. */
     const val ROUNDS = 3
     private const val SEED = 2026
@@ -142,9 +166,142 @@ object TownMap {
             ),
             ground = 0xFFBFE3F5,
         ),
+        Neighbourhood(
+            5, "Rainbow Park", "colours, sight words and adding", p("Welcome", Building.SIGN, party),
+            listOf(
+                p("Paint shop", Building.TOYS, f("🦜", "parrot")),
+                p("Word library", Building.LIBRARY, f("🐼", "panda")),
+                p("Fruit stand", Building.BAKERY, f("🐒", "monkey")),
+                p("Shape school", Building.SCHOOL, f("🦒", "giraffe")),
+                p("Number barn", Building.BARN, f("🐨", "koala")),
+                p("Kite house", Building.COTTAGE, f("🦩", "flamingo")),
+                p("Writing room", Building.SCHOOL, f("🦔", "hedgehog")),
+                p("Rainbow party", Building.PARK, party),
+            ),
+            ground = 0xFFE3DAF5,
+            stops = listOf(
+                Stop.Ask(QuizTopic.COLOURS), Stop.Ask(QuizTopic.SIGHT_1), Stop.Ask(QuizTopic.ADD_10),
+                Stop.Ask(QuizTopic.SHAPES), Stop.Ask(QuizTopic.COUNT_20), Stop.Ask(QuizTopic.FEELINGS),
+                Stop.TraceNumbers(listOf("1", "2", "3")),
+            ),
+        ),
+        Neighbourhood(
+            6, "Candy Lane", "sight words, taking away and patterns", p("Welcome", Building.SIGN, party),
+            listOf(
+                p("Sweet shop", Building.BAKERY, f("🦝", "raccoon")),
+                p("Story nook", Building.LIBRARY, f("🦙", "llama")),
+                p("Jelly barn", Building.BARN, f("🐝", "bee")),
+                p("Lolly school", Building.SCHOOL, f("🦋", "butterfly")),
+                p("Toy shop", Building.TOYS, f("🦄", "unicorn")),
+                p("Gum cottage", Building.COTTAGE, f("🐛", "caterpillar")),
+                p("Number den", Building.SCHOOL, f("🦘", "kangaroo")),
+                p("Candy party", Building.PARK, party),
+            ),
+            ground = 0xFFF8D7E6,
+            stops = listOf(
+                Stop.Ask(QuizTopic.SIGHT_2), Stop.Ask(QuizTopic.TAKE_10), Stop.Ask(QuizTopic.PATTERNS),
+                Stop.Ask(QuizTopic.READ_PICK), Stop.Ask(QuizTopic.MAKE_10), Stop.Ask(QuizTopic.OPPOSITES),
+                Stop.TraceNumbers(listOf("4", "5", "6")),
+            ),
+        ),
+        Neighbourhood(
+            7, "Number Street", "numbers to 20 and sentences", p("Welcome", Building.SIGN, party),
+            listOf(
+                p("Post office", Building.LIBRARY, f("🐩", "poodle")),
+                p("Corner shop", Building.TOYS, f("🦫", "beaver")),
+                p("Bus garage", Building.BARN, f("🦦", "otter")),
+                p("Big school", Building.SCHOOL, f("🐓", "rooster")),
+                p("Book shop", Building.LIBRARY, f("🦥", "sloth")),
+                p("Cake shop", Building.BAKERY, f("🦃", "turkey")),
+                p("Tall house", Building.COTTAGE, f("🦨", "skunk")),
+                p("Street party", Building.PARK, party),
+            ),
+            ground = 0xFFDDE3EC,
+            stops = listOf(
+                Stop.Ask(QuizTopic.ADD_20), Stop.Ask(QuizTopic.SIGHT_3), Stop.Ask(QuizTopic.TAKE_20),
+                Stop.Ask(QuizTopic.MORE_FEWER), Stop.BuildSentences, Stop.Ask(QuizTopic.RHYME),
+                Stop.TraceNumbers(listOf("7", "8", "9", "0")),
+            ),
+        ),
+        Neighbourhood(
+            8, "Snowy Peaks", "big numbers and times tables", p("Welcome", Building.SIGN, party),
+            listOf(
+                p("Ski hut", Building.COTTAGE, f("🐻‍❄️", "polar bear")),
+                p("Ice school", Building.SCHOOL, f("🦭", "seal")),
+                p("Snow library", Building.LIBRARY, f("🐺", "wolf pup")),
+                p("Cocoa shop", Building.BAKERY, f("🐇", "snow hare")),
+                p("Sled barn", Building.BARN, f("🐂", "yak")),
+                p("Mitten shop", Building.TOYS, f("🦅", "eagle")),
+                p("Clock tower", Building.LIGHTHOUSE, f("🐁", "snow mouse")),
+                p("Snow party", Building.PARK, party),
+            ),
+            ground = 0xFFEAF3FA,
+            stops = listOf(
+                Stop.Ask(QuizTopic.ADD_TENS), Stop.Ask(QuizTopic.TIMES_EASY), Stop.Ask(QuizTopic.SIGHT_4),
+                Stop.Ask(QuizTopic.TAKE_TENS), Stop.Ask(QuizTopic.WEATHER), Stop.Ask(QuizTopic.MISSING_WORD),
+                Stop.Ask(QuizTopic.CLOCK),
+            ),
+        ),
+        Neighbourhood(
+            9, "Jungle", "carrying, times tables and sounds", p("Welcome", Building.SIGN, party),
+            listOf(
+                p("Tree house", Building.COTTAGE, f("🐯", "tiger cub")),
+                p("River dock", Building.BARN, f("🐘", "elephant")),
+                p("Vine library", Building.LIBRARY, f("🦍", "gorilla")),
+                p("Banana shop", Building.BAKERY, f("🦛", "hippo")),
+                p("Leaf school", Building.SCHOOL, f("🐆", "leopard")),
+                p("Seed shop", Building.TOYS, f("🦎", "lizard")),
+                p("Lookout", Building.LIGHTHOUSE, f("🐊", "crocodile")),
+                p("Jungle party", Building.PARK, party),
+            ),
+            ground = 0xFFB8E0A0,
+            stops = listOf(
+                Stop.Ask(QuizTopic.ADD_CARRY), Stop.Ask(QuizTopic.TIMES_5), Stop.Ask(QuizTopic.READ_PICK),
+                Stop.Ask(QuizTopic.FIRST_SOUND), Stop.Ask(QuizTopic.TAKE_BORROW), Stop.Ask(QuizTopic.STORY_ORDER),
+                Stop.Ask(QuizTopic.LEFT_RIGHT),
+            ),
+        ),
+        Neighbourhood(
+            10, "Space Station", "times tables to 9 and mixing colours", p("Welcome", Building.SIGN, party),
+            listOf(
+                p("Robot lab", Building.SCHOOL, f("🤖", "robot")),
+                p("Paint dome", Building.TOYS, f("👽", "little alien")),
+                p("Star library", Building.LIBRARY, f("🦖", "dino")),
+                p("Moon base", Building.COTTAGE, f("🦕", "long-neck dino")),
+                p("Space diner", Building.BAKERY, f("🐵", "space monkey")),
+                p("Rocket shed", Building.BARN, f("🌟", "little star")),
+                p("Space tower", Building.LIGHTHOUSE, f("👾", "space critter")),
+                p("Space party", Building.PARK, party),
+            ),
+            ground = 0xFFD4D8F0,
+            stops = listOf(
+                Stop.Ask(QuizTopic.TIMES_9), Stop.Ask(QuizTopic.COLOUR_MIX), Stop.Ask(QuizTopic.SIGHT_5),
+                Stop.BuildSentences, Stop.Ask(QuizTopic.SEASONS), Stop.Ask(QuizTopic.ODD_ONE_OUT),
+                Stop.Ask(QuizTopic.ADD_CARRY),
+            ),
+        ),
+        Neighbourhood(
+            11, "Castle", "a bit of everything", p("Welcome", Building.SIGN, party),
+            listOf(
+                p("Stable", Building.BARN, f("🐴", "pony")),
+                p("Moat house", Building.COTTAGE, f("🦢", "swan")),
+                p("Royal kitchen", Building.BAKERY, f("🐲", "baby dragon")),
+                p("Clock room", Building.LIGHTHOUSE, f("🦚", "peacock")),
+                p("Royal library", Building.LIBRARY, f("🐈‍⬛", "castle cat")),
+                p("Castle school", Building.SCHOOL, f("🕊️", "dove")),
+                p("Toy tower", Building.TOYS, f("🦗", "cricket")),
+                p("Royal party", Building.PARK, party),
+            ),
+            ground = 0xFFF2E6C9,
+            stops = listOf(
+                Stop.Ask(QuizTopic.TIMES_9), Stop.Ask(QuizTopic.MISSING_WORD), Stop.Ask(QuizTopic.TAKE_BORROW),
+                Stop.Ask(QuizTopic.CLOCK), Stop.Ask(QuizTopic.READ_PICK), Stop.BuildSentences,
+                Stop.Ask(QuizTopic.ANIMAL_HOMES),
+            ),
+        ),
     )
 
-    val TOTAL: Int = hoods.size * PLACES_PER_HOOD
+    val TOTAL: Int = hoods.sumOf { it.places.size }
 
     val levels: List<Level> = build(Random(SEED))
 
@@ -152,18 +309,23 @@ object TownMap {
     fun build(random: Random): List<Level> {
         var lastKind: MissionKind? = null
         var lastBonus: BonusKind? = null
+        var number = 0
         return hoods.flatMap { hood ->
             hood.places.mapIndexed { spot, place ->
-                val number = hood.index * PLACES_PER_HOOD + spot + 1
-                if (spot == PLACES_PER_HOOD - 1) {
+                number++
+                if (spot == hood.places.lastIndex) {
                     // The first party is always balloons; after that, never the same bonus twice in a row.
                     val kind = if (lastBonus == null) BonusKind.BALLOONS
                     else BonusKind.entries.filter { it != lastBonus }.random(random)
                     lastBonus = kind
                     BonusLevel(number, hood.index, spot, place, kind)
+                } else if (hood.stops.isNotEmpty()) {
+                    // The later neighbourhoods play fixed games, so they use no randomness here
+                    // and the places before them can never change.
+                    ChallengeLevel(number, hood.index, spot, place, stopTemplate(number, hood.stops[spot]))
                 } else {
                     // Never the same game twice in a row, so the road feels varied.
-                    val kind = MissionKind.entries.filter { it != lastKind }.random(random)
+                    val kind = MissionKind.READING.filter { it != lastKind }.random(random)
                     lastKind = kind
                     ChallengeLevel(number, hood.index, spot, place, template(number, kind, hood.stage, random))
                 }
@@ -177,9 +339,26 @@ object TownMap {
             MissionKind.MATCH -> Missions.match[stage]
             MissionKind.BUILD -> Missions.build[stage]
             MissionKind.TRACE -> Missions.trace[stage]
+            MissionKind.QUIZ -> error("quiz places come from stops")
         }
         val letters = if (kind == MissionKind.TRACE) base.letters.shuffled(random).take(ROUNDS) else base.letters
         return base.copy(id = "town-$number", letters = letters, rounds = ROUNDS)
+    }
+
+    /** The mission for a place in a later neighbourhood. Pup, title and story are filled in by [missionFor]. */
+    private fun stopTemplate(number: Int, stop: Stop): Mission {
+        val base = Mission(
+            id = "town-$number", crew = Crew.all.first(), title = "", story = "",
+            victim = "", goal = "", badge = "", words = emptyList(), rounds = ROUNDS,
+        )
+        return when (stop) {
+            is Stop.Ask -> base.copy(kind = MissionKind.QUIZ, quiz = stop.topic)
+            is Stop.TraceNumbers -> base.copy(kind = MissionKind.TRACE, letters = stop.digits, rounds = stop.digits.size)
+            Stop.BuildSentences -> base.copy(
+                kind = MissionKind.BUILD,
+                words = QuizContent.BUILD_SENTENCES.map { (text, emoji) -> sentenceCard(text, emoji) },
+            )
+        }
     }
 
     /** The mission for [level] played by [pup]: the place's friend, its name and a story naming the pup. */
@@ -187,10 +366,19 @@ object TownMap {
         val place = level.place
         val friend = place.friend.name
         val where = place.name.lowercase()
-        val story = when (level.mission.kind) {
+        val mission = level.mission
+        val sentences = mission.words.any { it.kind == CardKind.SENTENCE }
+        val numbers = mission.letters.isNotEmpty() && mission.letters.all { it.all(Char::isDigit) }
+        val story = when (mission.kind) {
             MissionKind.MATCH -> "Oh no! The $friend at the $where needs help! Read the words so ${pup.name} can race over!"
-            MissionKind.BUILD -> "Oh no! The road to the $friend at the $where is broken! Build the words to fix it for ${pup.name}!"
-            MissionKind.TRACE -> "The $friend at the $where needs help! Trace the letters to power up ${pup.name}!"
+            MissionKind.BUILD ->
+                if (sentences) "The $friend at the $where mixed up some words! Put them in order to help ${pup.name}!"
+                else "Oh no! The road to the $friend at the $where is broken! Build the words to fix it for ${pup.name}!"
+            MissionKind.TRACE ->
+                if (numbers) "The $friend at the $where needs help! Trace the numbers to power up ${pup.name}!"
+                else "The $friend at the $where needs help! Trace the letters to power up ${pup.name}!"
+            MissionKind.QUIZ ->
+                "The $friend at the $where needs help with ${mission.quiz?.what ?: "a puzzle"}! Can you help ${pup.name}?"
         }
         return level.mission.copy(
             crew = pup,

@@ -40,7 +40,7 @@ Last updated: 2026-12-15.
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| R-1 | Seven decks: Short a, Short i, Short o, Short u & e, sh ch th ee, Sight words, Sentences (`data/Decks.kt`). | Done |
+| R-1 | Nine decks: Short a, Short i, Short o, Short u & e, sh ch th ee, Sight words, Sentences, More sight words, More sentences (`data/Decks.kt`). The last two hold the town's sight word sets 2 to 5 and read-and-pick sentences (G-8, G-9). | Pending |
 | R-2 | Swipe left and right (or Back / Next) through the cards of a deck. | Done |
 | R-3 | Each card shows a picture (emoji) and the word or sentence. | Done |
 | R-4 | **Say it** (or tap the picture) says the whole word or sentence. | Done |
@@ -74,7 +74,7 @@ build uses the show pup names (C-5) with our own drawings (C-6).
 | Id | Requirement | Status |
 |----|-------------|--------|
 | T-1 | **Pick your pup.** "Who will help today?" (spoken) shows all 7 pups as drawn faces with names in a 3-column grid, and a big card for the picked pup with its job, vehicle and hello line. Tapping a pup picks it and plays its hello line. A big "Let's go!" saves the choice and opens the map. The pup button on the map opens the picker again. "Let's go!" stays pinned at the bottom on every screen size; on a short screen the pups scroll above it. | Pending |
-| T-2 | **The town** has 5 neighbourhoods, one per sound group, in order: Town Square (short a), Sunny Farm (short i), Pebble Hills (short o), Rainy Woods (short u & e), Seaside (sh ch th ee). Each has 5 places, then a bonus party place: 30 stops in all (`game/Town.kt`). | Pending |
+| T-2 | **The town** has 5 neighbourhoods, one per sound group, in order: Town Square (short a), Sunny Farm (short i), Pebble Hills (short o), Rainy Woods (short u & e), Seaside (sh ch th ee). Each has 5 places, then a bonus party place: 30 stops in all (`game/Town.kt`). G-1 adds seven more neighbourhoods after these. | Pending |
 | T-3 | **The map** shows one neighbourhood on one screen, with no scrolling: a zigzag road from the start (Pup HQ in Town Square, a welcome sign elsewhere) up through its 6 places to a sign for the next neighbourhood. Each place is a building we draw ourselves, with its name and 0 to 3 stars under it. The top bar has the chosen pup (to change pup), the neighbourhood name with 🔊, the star total and the town book. The bottom has one big Go button. | Pending |
 | T-4 | **Travel.** The pup stands at the last place finished (at the start before any). The road already travelled is gold. The next place pulses with the friend who needs help there. Go, or tapping that place, drives the pup along the road to it in about 1.5 seconds, then the place opens. Go says "Go!", "Go to the bonus!" or "On to" the next neighbourhood, and "You helped everyone!" at the very end. | Pending |
 | T-5 | **Places.** Each place has a friend to help (a kitten at the bakery, a chick at the farm…) and a short story read aloud on arrival that names the chosen pup; the child taps "Go, go, go!" to start. Each place plays a random reading game (read and match, build a word, or trace letters), never the same game twice in a row. The town is built from a fixed seed, so it is the same every time and saved stars always match their place. | Pending |
@@ -85,6 +85,27 @@ build uses the show pup names (C-5) with our own drawings (C-6).
 | T-10 | **Place done** screen: "Hooray!", the pup with the friend it helped, 1 to 3 stars, a card showing the next place and its friend, a bouncing "Next stop" (back to the map, where the pup drives on by itself), "Play again" and "Map", and a few balloons to pop. After a party, it says the next neighbourhood is open. | Pending |
 | T-11 | **My town book**: total stars with a bar to the next pup house treat, a card per neighbourhood (sound group, stars per place, Done / Here now / Not open yet; an open one can be tapped to show its map), "Friends we helped" (one sticker per finished place) and buttons for the Pup house and Practice. | Pending |
 | T-12 | Every screen says what to do when it opens and has a 🔊 to hear it again. Tap targets are at least 64 dp. | Pending |
+
+## 2d. Bigger town: math, sight words, sentences and more (frozen 2026-12-15)
+
+Agreed with the person on 2026-12-15 (the child finished the 30-place town in about an hour).
+Mockups: the "KinderRead new games mockups" canvas.
+
+| Id | Requirement | Status |
+|----|-------------|--------|
+| G-1 | **Seven new neighbourhoods** open after Seaside, in order: Rainbow Park, Candy Lane, Number Street, Snowy Peaks, Jungle, Space Station, Castle. Each has 7 places and a bonus party (8 stops), so the town grows from 30 to 86 stops. The first 30 places, their games and their saved stars do not change (`town-1` to `town-30`); new places are `town-31` to `town-86`. | Pending |
+| G-2 | Each new place has its own friend and plays a fixed game (not random), so every neighbourhood mixes reading, math and kindergarten topics and they get harder in order. Each stop is 3 questions. Bonus parties work as before (T-8). | Pending |
+| G-3 | **Question game** (one screen for most new topics): the pup asks the question aloud (🔊 repeats it), a picture or sum is shown, and the child taps 1 of 3 (sometimes 2) big answers. A wrong tap greys that answer and says "Try again!"; stars as T-9. | Pending |
+| G-4 | **Adding and taking away within 10 and within 20**, drawn as groups of pictures (taken-away ones fade); answer out of 3 close numbers. | Pending |
+| G-5 | **Two-digit adding and taking away up to 99**, drawn as tens sticks and ones cubes. Snowy Peaks has no carrying or borrowing (23 + 14); Jungle onwards has carrying and borrowing (38 + 25). Wrong answers include the "forgot to carry" number. | Pending |
+| G-6 | **Times tables as groups**: Snowy Peaks uses groups of 1, 2, 5 and 10 (up to 5 groups); Jungle up to 5 x 5; Space Station and Castle up to 9 x 9. The groups are always drawn so the answer can be counted. | Pending |
+| G-7 | **Numbers**: count 11 to 20 things, make 10 on a ten frame, which group has more or fewer, and trace the numbers 0 to 9 (same rules as letter tracing, M-4). | Pending |
+| G-8 | **Sight words**: 40 kindergarten words in 5 sets of 8 (Practice gets a deck for them). The voice says a word and the child finds it out of 3 written words. | Pending |
+| G-9 | **Sentences**: read and pick (read a sentence, tap the picture that matches out of 3 that differ by one word; after a miss the sentence is read aloud), missing word (tap the word that finishes the sentence), and build the sentence (tap word tiles in order, like build-a-word, with the same hint after 4 wrong taps). Sentences use only short-vowel words and sight words. | Pending |
+| G-10 | **Colours and shapes**: tap the named colour (red, blue or yellow first), mix two colours (red and yellow make orange, blue and yellow make green, red and blue make purple), tap the named shape (circle, square, triangle, rectangle, star, heart), and "what comes next?" picture patterns. | Pending |
+| G-11 | **More fun to learn** (Claude's picks, OK'd by the person): tell the time (o'clock and half past), feelings (how does the friend feel?), opposites, rhyming words, first sounds (uses the letter-sound clips), what happens next (egg, chick, hen), odd one out, animal homes, weather (what to take), seasons, and left and right. Days of the week are left out because they need reading. | Pending |
+| G-12 | Pup house treats continue past 80 stars: kite (110), paint set (140), rocket (170), castle (200), rainbow (230). The town has 258 stars in all. | Pending |
+| G-13 | On a short phone the map of an 8-stop neighbourhood still shows every place without overlapping (buildings shrink to fit). | Pending |
 
 ## 2c. Sounds and music (agreed 2026-12-13 from the listening page)
 
@@ -129,7 +150,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 |----|-------------|--------|
 | B-1 | The best stars per mission are saved on the phone and survive restarts. A worse score never lowers the best. | Removed (replaced by B-5) |
 | B-5 | The best stars per level (`stars_level-N`) are saved on the phone and survive restarts. A worse score never lowers the best. Stars from the old mission list are no longer counted. | Removed (replaced by B-7) |
-| B-7 | The best stars per town place (`stars_town-N`, N = 1 to 30) are saved on the phone and survive restarts. A worse score never lowers the best. Stars from older versions are not counted. | Pending |
+| B-7 | The best stars per town place (`stars_town-N`, N = 1 to 86) are saved on the phone and survive restarts. A worse score never lowers the best. Stars from older versions are not counted. | Pending |
 | B-2 | The badge shelf on Rescue HQ shows each earned badge. | Removed (each story card shows its earned badges, H-6) |
 | B-3 | Pup house: a pup moves in after the child finishes any mission with that pup. Tapping a pup plays its hello line. | Removed (replaced by L-8 and B-6) |
 | B-6 | Pup house shows each pup's drawn face once they live there ("Moves in at level N!" before that). Tapping a pup plays its hello line. | Removed (replaced by B-8) |
@@ -167,7 +188,7 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (68 today). Tests pass before any push to `main`. | Done |
+| Q-1 | Game and content logic is plain Kotlin with JVM unit tests (about 85 today). Tests pass before any push to `main`. | Done |
 | Q-2 | Each change is tested by the person on a real phone using a debug APK delivered in the project chat. | Done |
 | Q-3 | `REQUIREMENTS.md` and `docs/ARCHITECTURE.md` are updated in the same commit as the code change. | Done |
 
@@ -184,5 +205,6 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-13 | Merged story mode and the cleaner letter sounds into `main`; their rows are now Done. |
 | 2026-12-13 | Town map adventure frozen with the person from mockups (T-1 to T-12): pick a pup, travel a town of 5 neighbourhoods and 30 places, bonus party at the end of each. Replaces the level map (L-1 to L-8 removed), which never reached `main`. Opens at the picker the first time (H-9), stars per place (B-7), all pups home (B-8), treats rescaled (B-4), picked pup stored (S-5). |
 | 2026-12-13 | Sounds and music picked by the person on a listening page (SND-1 to SND-5, C-7): bubble pop, xylophone success tune, their own soft marimba track that dips under speech, 10 or 20 balloons that don't come back, and a grown-up music switch (S-5 now includes it). |
+| 2026-12-15 | Bigger town frozen with the person (G-1 to G-13): 7 new neighbourhoods after Seaside with math (to 99 and times tables to 9 x 9), sight words, sentences, colours, shapes and more kindergarten topics. B-7 now covers 86 places. |
 | 2026-12-15 | Pup picker fix (T-1): "Let's go!" was hidden below the pups on smaller phones. It is now pinned at the bottom and the pups scroll above it. |
 | 2026-12-13 | Level map (L-1 to L-8) replaces story mode (ST-1 to ST-5, H-6, H-7 removed): 60 levels with random games that get harder, a bonus round every 5 levels (balloons, counting, adding, catching letters), a new pup every 10 levels. Hint now gives 1 star (M-9). Stars saved per level (B-5, S-5), treats rescaled (B-4). Family build uses the show pup names, in `game/Crew.kt` only, with our own drawn faces (C-5, C-6); S-10 swaps them back before any release. |

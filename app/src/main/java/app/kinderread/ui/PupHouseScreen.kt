@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +43,7 @@ import app.kinderread.ui.theme.ReaderColors
 import kotlinx.coroutines.launch
 
 /** The crew's house: every pup lives here, and stars from the town unlock treats. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PupHouseScreen(viewModel: ReaderViewModel) {
     val stars by viewModel.stars.collectAsStateWithLifecycle()
@@ -74,9 +77,11 @@ fun PupHouseScreen(viewModel: ReaderViewModel) {
             }
             item {
                 Text("Treats", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ReaderColors.Word)
-                Row(
+                // Wraps onto a second line: there are more treats than fit across a phone (G-12).
+                FlowRow(
                     Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     PupHouse.treats.forEach { t ->
                         val got = t in unlocked

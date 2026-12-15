@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kinderread.ReaderViewModel
+import app.kinderread.data.CardKind
 import app.kinderread.game.BuildRun
 import app.kinderread.game.Tile
 import app.kinderread.speech.Highlight
@@ -55,6 +56,9 @@ fun BuildScreen(viewModel: ReaderViewModel) {
     val speech by viewModel.speech.collectAsStateWithLifecycle()
     val r = run ?: return
     val round = r.current ?: return
+    // Build the sentence (G-9) uses the same game with whole words as tiles.
+    val sentence = round.word.kind == CardKind.SENTENCE
+    val piece = if (sentence) "word" else "letter"
 
     MissionScaffold(viewModel::goBack, r.mission.title) {
         RepairTrack(r)
@@ -76,18 +80,18 @@ fun BuildScreen(viewModel: ReaderViewModel) {
                     Text("🐢 Sound it out", fontSize = 18.sp)
                 }
             }
-            Slots(r, cheering, speech.highlight)
+            Slots(r, cheering, speech.highlight, sentence)
             Text(
                 when {
                     cheering -> "You built it!"
-                    r.showHint -> "Psst! Tap the glowing letter ✨"
-                    else -> "Tap the letters in order!"
+                    r.showHint -> "Psst! Tap the glowing $piece ✨"
+                    else -> "Tap the ${piece}s in order!"
                 },
                 fontSize = 20.sp,
                 color = if (cheering) Good else ReaderColors.Word,
                 fontWeight = if (cheering || r.showHint) FontWeight.Bold else FontWeight.Normal,
             )
-            TileTray(r, cheering, viewModel::tapTile)
+            TileTray(r, cheering, sentence, viewModel::tapTile)
         }
     }
 }
@@ -120,17 +124,24 @@ private fun RepairTrack(run: BuildRun) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Slots(run: BuildRun, cheering: Boolean, highlight: Highlight) {
+private fun Slots(run: BuildRun, cheering: Boolean, highlight: Highlight, sentence: Boolean) {
     val round = run.current ?: return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         round.slots.forEachIndexed { i, letters ->
             val filled = i < run.filled
             val isNext = i == run.filled && !cheering
             val lit = highlight == Highlight.PartAt(i) || (cheering && highlight == Highlight.Whole)
             Box(
                 Modifier
-                    .size(width = if (letters.length > 1) 92.dp else 68.dp, height = 84.dp)
+                    .then(
+                        if (sentence) Modifier.widthIn(min = 64.dp).height(64.dp).padding(horizontal = 2.dp)
+                        else Modifier.size(width = if (letters.length > 1) 92.dp else 68.dp, height = 84.dp),
+                    )
                     .background(
                         when {
                             lit -> ReaderColors.Glow
@@ -149,10 +160,14 @@ private fun Slots(run: BuildRun, cheering: Boolean, highlight: Highlight) {
                 if (filled) {
                     Text(
                         letters,
-                        fontSize = 52.sp,
+                        fontSize = if (sentence) 30.sp else 52.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (BuildRun.isVowel(letters)) ReaderColors.Vowel else ReaderColors.Consonant,
+                        color = pieceColour(letters, sentence),
+                        modifier = if (sentence) Modifier.padding(horizontal = 10.dp) else Modifier,
                     )
+                } else if (sentence) {
+                    // An empty slot keeps a word's width so the sentence doesn't jump as it fills.
+                    Text(letters, fontSize = 30.sp, modifier = Modifier.padding(horizontal = 10.dp).alpha(0f))
                 }
             }
         }
@@ -161,7 +176,7 @@ private fun Slots(run: BuildRun, cheering: Boolean, highlight: Highlight) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TileTray(run: BuildRun, cheering: Boolean, onTap: (Tile) -> Unit) {
+private fun TileTray(run: BuildRun, cheering: Boolean, sentence: Boolean, onTap: (Tile) -> Unit) {
     val round = run.current ?: return
     val shake = remember { Animatable(0f) }
     LaunchedEffect(run.mistakes) {
@@ -205,12 +220,19 @@ private fun TileTray(run: BuildRun, cheering: Boolean, onTap: (Tile) -> Unit) {
                 Box(Modifier.padding(horizontal = 14.dp).height(80.dp), contentAlignment = Alignment.Center) {
                     Text(
                         tile.letters,
-                        fontSize = 44.sp,
+                        fontSize = if (sentence) 34.sp else 44.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (BuildRun.isVowel(tile.letters)) ReaderColors.Vowel else ReaderColors.Consonant,
+                        color = pieceColour(tile.letters, sentence),
                     )
                 }
             }
         }
     }
+}
+
+/** Letters are red vowels and blue consonants; whole words are plain ink. */
+private fun pieceColour(text: String, sentence: Boolean): Color = when {
+    sentence -> ReaderColors.Word
+    BuildRun.isVowel(text) -> ReaderColors.Vowel
+    else -> ReaderColors.Consonant
 }

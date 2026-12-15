@@ -1,5 +1,7 @@
 package app.kinderread.data
 
+import app.kinderread.game.QuizContent
+
 /**
  * Built-in word lists, ordered roughly the way early readers learn:
  * short-vowel CVC words → digraphs → sight words → little sentences.
@@ -65,5 +67,17 @@ object Decks {
         ),
     )
 
-    val all: List<Deck> = listOf(shortA, shortI, shortO, shortUE, teams, sight, sentences)
+    /** Sight word sets 2 to 5 of the town (G-8); set 1 is mostly the deck above. */
+    private val moreSight = Deck(
+        "More sight words", "🔎",
+        QuizContent.SIGHT_SETS.drop(1).flatten().map { sightWordCard(it, "👀") },
+    )
+
+    /** The read-and-pick sentences of the town (G-9). */
+    private val moreSentences = Deck(
+        "More sentences", "📚",
+        QuizContent.READ_PICK.map { sentenceCard(it.text, it.right.emoji) },
+    )
+
+    val all: List<Deck> = listOf(shortA, shortI, shortO, shortUE, teams, sight, sentences, moreSight, moreSentences)
 }

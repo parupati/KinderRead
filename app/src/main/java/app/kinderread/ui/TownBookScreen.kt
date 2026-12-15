@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -173,6 +175,7 @@ private fun BookCard(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HoodCard(
     hood: Neighbourhood,
@@ -206,9 +209,17 @@ private fun HoodCard(
                     isHere -> Badge("Here now", Page, MapInk)
                 }
             }
-            Text("Sounds: ${hood.sounds}", fontSize = 13.sp, color = Muted)
+            Text(
+                (if (hood.index < TownMap.SOUND_HOODS) "Sounds: " else "Learn: ") + hood.sounds,
+                fontSize = 13.sp,
+                color = Muted,
+            )
             if (open) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Wraps: the later neighbourhoods have 8 places (G-1).
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     placeStars.forEachIndexed { i, s ->
                         Box(
                             Modifier.size(34.dp).background(if (s > 0) Page else Soft, CircleShape),

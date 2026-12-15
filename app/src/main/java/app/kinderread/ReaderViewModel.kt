@@ -3,6 +3,7 @@ package app.kinderread
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.kinderread.data.CardKind
 import app.kinderread.data.Deck
 import app.kinderread.data.Decks
 import app.kinderread.data.ReadingCard
@@ -21,6 +22,7 @@ import app.kinderread.game.NumberRun
 import app.kinderread.game.PopRun
 import app.kinderread.game.ProgressStore
 import app.kinderread.game.PupHouse
+import app.kinderread.game.QuizRun
 import app.kinderread.game.SoundMix
 import app.kinderread.game.Crew
 import app.kinderread.game.Pup
@@ -56,6 +58,8 @@ sealed interface Screen {
     data object Playing : Screen
     data object Building : Screen
     data object Tracing : Screen
+    /** The question game (`game/Quiz.kt`). */
+    data object Quizzing : Screen
     data class Bonus(val level: BonusLevel) : Screen
     /** A place is done: stars, balloons, and the way to the next place. */
     data class LevelComplete(val level: Level, val stars: Int, val next: Level?) : Screen
@@ -111,6 +115,9 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     private val _traceRun = MutableStateFlow<TraceRun?>(null)
     val traceRun: StateFlow<TraceRun?> = _traceRun.asStateFlow()
 
+    private val _quizRun = MutableStateFlow<QuizRun?>(null)
+    val quizRun: StateFlow<QuizRun?> = _quizRun.asStateFlow()
+
     private val _numberRun = MutableStateFlow<NumberRun?>(null)
     val numberRun: StateFlow<NumberRun?> = _numberRun.asStateFlow()
 
@@ -136,7 +143,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun moodOf(screen: Screen): MusicMood = when (screen) {
-        Screen.Playing, Screen.Building, Screen.Tracing, Screen.Practice, is Screen.Bonus -> MusicMood.PLAY
+        Screen.Playing, Screen.Building, Screen.Tracing, Screen.Quizzing, Screen.Practice, is Screen.Bonus -> MusicMood.PLAY
         else -> MusicMood.CALM
     }
 
@@ -163,6 +170,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         _run.value = null
         _buildRun.value = null
         _traceRun.value = null
+        _quizRun.value = null
         _numberRun.value = null
         _catchRun.value = null
         _popRun.value = null
@@ -332,6 +340,46 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
                 _traceRun.value = TraceRun(mission)
                 _screen.value = Screen.Tracing
             }
+            MissionKind.QUIZ -> {
+                val topic = mission.quiz ?: return goHome()
+                _quizRun.value = QuizRun.start(mission.id, topic, mission.rounds, title = mission.title)
+                _screen.value = Screen.Quizzing
+                askQuiz()
+            }
+        }
+    }
+
+    // ---- The question game ----
+
+    /** Reads the current question aloud; for first sounds the letter's recorded sound ends it. */
+    fun askQuiz() {
+        val round = _quizRun.value?.current ?: return
+        val sound = round.sound
+        if (sound != null) speaker.sayThenSound(round.say, phonicsCard(sound, "🔤"), 0) else speaker.sayText(round.say)
+    }
+
+    /** Says a word on its own, e.g. the sight word to find. */
+    fun sayWord(word: String) = speaker.sayText(word)
+
+    fun pickAnswer(index: Int) {
+        val run = _quizRun.value ?: return
+        if (_cheering.value || run.finished) return
+        val round = run.current ?: return
+        if (index !in round.choices.indices) return
+        if (!run.isCorrect(index)) {
+            _quizRun.value = run.pickWrong(index)
+            val sound = round.sound
+            when {
+                sound != null -> speaker.sayThenSound("Try again! Which one starts with", phonicsCard(sound, "🔤"), 0)
+                round.readOnMiss != null -> speaker.sayText("Try again! ${round.readOnMiss}")
+                else -> speaker.sayText("Try again!")
+            }
+            return
+        }
+        cheer("Yes! ${round.right.name}!", CHEER_MS) {
+            val next = run.advance()
+            _quizRun.value = next
+            if (next.finished) finish(next.id, next.stars) else askQuiz()
         }
     }
 
@@ -373,8 +421,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         }
         _cheering.value = true
         speaker.soundOut(round.word)
+        // A sentence takes longer to read back than a word.
+        val wait = if (round.word.kind == CardKind.SENTENCE) BUILD_CHEER_MS + SENTENCE_WORD_MS * round.slots.size else BUILD_CHEER_MS
         cheerJob = viewModelScope.launch {
-            delay(BUILD_CHEER_MS)
+            delay(wait)
             val next = placed.advance()
             _buildRun.value = next
             _cheering.value = false
@@ -382,8 +432,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Plays the letter's sound, e.g. "mmm" for m, so the child hears what they're writing. */
-    fun sayLetter(letter: String) = speaker.sayPart(phonicsCard(letter, "✏️"), 0)
+    /** Plays the letter's sound, e.g. "mmm" for m, so the child hears what they're writing. Numbers are said by name. */
+    fun sayLetter(letter: String) =
+        if (letter.isNotEmpty() && letter.all(Char::isDigit)) speaker.sayText(letter)
+        else speaker.sayPart(phonicsCard(letter, "✏️"), 0)
 
     /** A celebration balloon popped. */
     fun popBalloon() = sounds.pop()
@@ -554,5 +606,6 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         const val SUCCESS_TUNE_MS = 3600L
         /** Long enough for "c… a… t… cat" to play before the next word. */
         const val BUILD_CHEER_MS = 3200L
+        const val SENTENCE_WORD_MS = 700L
     }
 }

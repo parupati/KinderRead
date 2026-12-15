@@ -75,10 +75,10 @@ private val Leaf = Color(0xFF6FBF5A)
 private val BuildingW = 84.dp
 private val BuildingH = 69.dp
 
-/** Points on the road, 0 = the start, 1..6 = the places, as fractions of the map area. */
-private fun pointFraction(i: Int): Pair<Float, Float> {
+/** Points on the road, 0 = the start, 1..[count] = the places, as fractions of the map area. */
+private fun pointFraction(i: Int, count: Int): Pair<Float, Float> {
     val x = if (i % 2 == 0) 0.33f else 0.67f
-    val y = 0.93f - i * (0.83f / TownMap.PLACES_PER_HOOD)
+    val y = 0.93f - i * (0.83f / count)
     return x to y
 }
 
@@ -94,6 +94,7 @@ fun TownMapScreen(hood: Int, autoGo: Boolean, viewModel: ReaderViewModel) {
     val pup = chosen ?: Crew.all.first()
     val n = TownMap.hoods[hood]
     val levels = TownMap.levelsIn(hood)
+    val count = n.places.size
     val pupSpot = TownMap.pupSpot(hood, stars)
     val next = TownMap.nextIn(hood, stars)
     val nextHood = TownMap.hoods.getOrNull(hood + 1)
@@ -138,12 +139,18 @@ fun TownMapScreen(hood: Int, autoGo: Boolean, viewModel: ReaderViewModel) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val w = maxWidth
             val h = maxHeight
-            fun at(i: Int): Pair<Dp, Dp> = pointFraction(i).let { (fx, fy) -> w * fx to h * fy }
+            fun at(i: Int): Pair<Dp, Dp> = pointFraction(i, count).let { (fx, fy) -> w * fx to h * fy }
+            // Places on the same side are two road steps apart; buildings shrink so their names and
+            // stars never overlap on a short screen or in an 8-place neighbourhood (G-13).
+            val sameSideGap = h * (2 * 0.83f / count)
+            val bh = (sameSideGap - 42.dp).coerceIn(40.dp, BuildingH)
+            val bw = BuildingW * (bh / BuildingH)
+            val colW = maxOf(bw, 76.dp)
             val travelled = pos.value
 
             Canvas(Modifier.fillMaxSize()) {
-                fun px(i: Int): Offset = pointFraction(i).let { (fx, fy) -> Offset(size.width * fx, size.height * fy) }
-                val points = (0..TownMap.PLACES_PER_HOOD).map { px(it) } + Offset(size.width * 0.67f, 0f)
+                fun px(i: Int): Offset = pointFraction(i, count).let { (fx, fy) -> Offset(size.width * fx, size.height * fy) }
+                val points = (0..count).map { px(it) } + Offset(size.width * 0.67f, 0f)
                 // Trees on the free side of each stop.
                 points.dropLast(1).forEachIndexed { i, p ->
                     val tx = if (i % 2 == 0) size.width * 0.87f else size.width * 0.13f
@@ -186,25 +193,25 @@ fun TownMapScreen(hood: Int, autoGo: Boolean, viewModel: ReaderViewModel) {
                 }
             }
 
-            // The start and the six places, each with its name and stars.
-            (0..TownMap.PLACES_PER_HOOD).forEach { i ->
+            // The start and the places, each with its name and stars.
+            (0..count).forEach { i ->
                 val place: Place = if (i == 0) n.start else n.places[i - 1]
                 val level = if (i == 0) null else levels[i - 1]
                 val (x, y) = at(i)
                 val left = i % 2 == 0
-                val bx = if (left) 10.dp else w - BuildingW - 10.dp
+                val bx = if (left) 10.dp else w - colW - 10.dp
                 val earned = level?.let { TownMap.stars(it, stars) } ?: 0
                 Column(
                     Modifier
-                        .offset(x = bx, y = y - BuildingH + 4.dp)
-                        .width(BuildingW)
+                        .offset(x = bx, y = y - bh + 4.dp)
+                        .width(colW)
                         .then(
                             if (level != null) Modifier.clickable { if (viewModel.tapPlace(level)) drive(level) }
                             else Modifier,
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    BuildingArt(place.building, place.name, Modifier.size(BuildingW, BuildingH))
+                    BuildingArt(place.building, place.name, Modifier.size(bw, bh))
                     Text(
                         place.name,
                         fontSize = 12.sp,
@@ -248,8 +255,8 @@ fun TownMapScreen(hood: Int, autoGo: Boolean, viewModel: ReaderViewModel) {
 
             // The pup, driving along the road.
             val p = pos.value
-            val i0 = floor(p).toInt().coerceIn(0, TownMap.PLACES_PER_HOOD)
-            val i1 = (i0 + 1).coerceAtMost(TownMap.PLACES_PER_HOOD)
+            val i0 = floor(p).toInt().coerceIn(0, count)
+            val i1 = (i0 + 1).coerceAtMost(count)
             val f = p - i0
             val (ax, ay) = at(i0)
             val (bx2, by2) = at(i1)

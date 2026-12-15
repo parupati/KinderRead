@@ -8,7 +8,7 @@ object PupHouse {
 
     val crew: List<Pup> get() = Crew.all
 
-    /** Spread over the town's 90 stars (30 places, 3 stars each). */
+    /** The first eight fit the first 30 places (90 stars); the rest run on to the 258 of the whole town (G-12). */
     val treats: List<Treat> = listOf(
         Treat("🦴", "bone", 3),
         Treat("🎾", "ball", 8),
@@ -18,6 +18,11 @@ object PupHouse {
         Treat("🎀", "bow", 50),
         Treat("👑", "crown", 65),
         Treat("🏆", "trophy", 80),
+        Treat("🪁", "kite", 110),
+        Treat("🎨", "paint set", 140),
+        Treat("🚀", "rocket", 170),
+        Treat("🏰", "castle", 200),
+        Treat("🌈", "rainbow", 230),
     )
 
     /** Stars from the town only, so stars saved by older versions don't count twice. */
