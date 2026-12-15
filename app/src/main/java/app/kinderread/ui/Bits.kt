@@ -29,6 +29,7 @@ internal fun MissionKind.icon(): String = when (this) {
     MissionKind.TRACE -> "✏️"
     MissionKind.MATCH -> "📖"
     MissionKind.BUILD -> "🔤"
+    MissionKind.QUIZ -> "❓"
 }
 
 internal fun BonusKind.icon(): String = when (this) {
