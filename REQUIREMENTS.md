@@ -8,7 +8,7 @@ holds the security health check.
 Status values: `Done` (on `main`), `Pending` (written, not on `main` yet), `Planned` (agreed,
 not built), `Removed`.
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-15.
 
 ---
 
@@ -73,7 +73,7 @@ build uses the show pup names (C-5) with our own drawings (C-6).
 
 | Id | Requirement | Status |
 |----|-------------|--------|
-| T-1 | **Pick your pup.** "Who will help today?" (spoken) shows all 7 pups as drawn faces with names in a 3-column grid, and a big card for the picked pup with its job, vehicle and hello line. Tapping a pup picks it and plays its hello line. A big "Let's go!" saves the choice and opens the map. The pup button on the map opens the picker again. | Pending |
+| T-1 | **Pick your pup.** "Who will help today?" (spoken) shows all 7 pups as drawn faces with names in a 3-column grid, and a big card for the picked pup with its job, vehicle and hello line. Tapping a pup picks it and plays its hello line. A big "Let's go!" saves the choice and opens the map. The pup button on the map opens the picker again. "Let's go!" stays pinned at the bottom on every screen size; on a short screen the pups scroll above it. | Pending |
 | T-2 | **The town** has 5 neighbourhoods, one per sound group, in order: Town Square (short a), Sunny Farm (short i), Pebble Hills (short o), Rainy Woods (short u & e), Seaside (sh ch th ee). Each has 5 places, then a bonus party place: 30 stops in all (`game/Town.kt`). | Pending |
 | T-3 | **The map** shows one neighbourhood on one screen, with no scrolling: a zigzag road from the start (Pup HQ in Town Square, a welcome sign elsewhere) up through its 6 places to a sign for the next neighbourhood. Each place is a building we draw ourselves, with its name and 0 to 3 stars under it. The top bar has the chosen pup (to change pup), the neighbourhood name with 🔊, the star total and the town book. The bottom has one big Go button. | Pending |
 | T-4 | **Travel.** The pup stands at the last place finished (at the start before any). The road already travelled is gold. The next place pulses with the friend who needs help there. Go, or tapping that place, drives the pup along the road to it in about 1.5 seconds, then the place opens. Go says "Go!", "Go to the bonus!" or "On to" the next neighbourhood, and "You helped everyone!" at the very end. | Pending |
@@ -184,4 +184,5 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-13 | Merged story mode and the cleaner letter sounds into `main`; their rows are now Done. |
 | 2026-12-13 | Town map adventure frozen with the person from mockups (T-1 to T-12): pick a pup, travel a town of 5 neighbourhoods and 30 places, bonus party at the end of each. Replaces the level map (L-1 to L-8 removed), which never reached `main`. Opens at the picker the first time (H-9), stars per place (B-7), all pups home (B-8), treats rescaled (B-4), picked pup stored (S-5). |
 | 2026-12-13 | Sounds and music picked by the person on a listening page (SND-1 to SND-5, C-7): bubble pop, xylophone success tune, their own soft marimba track that dips under speech, 10 or 20 balloons that don't come back, and a grown-up music switch (S-5 now includes it). |
+| 2026-12-15 | Pup picker fix (T-1): "Let's go!" was hidden below the pups on smaller phones. It is now pinned at the bottom and the pups scroll above it. |
 | 2026-12-13 | Level map (L-1 to L-8) replaces story mode (ST-1 to ST-5, H-6, H-7 removed): 60 levels with random games that get harder, a bonus round every 5 levels (balloons, counting, adding, catching letters), a new pup every 10 levels. Hint now gives 1 star (M-9). Stars saved per level (B-5, S-5), treats rescaled (B-4). Family build uses the show pup names, in `game/Crew.kt` only, with our own drawn faces (C-5, C-6); S-10 swaps them back before any release. |

@@ -7,13 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -70,41 +71,45 @@ fun PickPupScreen(viewModel: ReaderViewModel) {
             ) { Text("🔊", fontSize = 28.sp) }
         }
 
-        // The picked pup, big, with its job and hello line.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(Color.White, RoundedCornerShape(28.dp))
-                .border(2.dp, PaperEdge, RoundedCornerShape(28.dp))
-                .clickable { viewModel.previewPup(picked) }
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        // The picked pup and the grid scroll on short screens, so "Let's go!" below always stays in view.
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PupFace(picked, 124.dp, Modifier.scale(bounce()))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(picked.name, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MapInk)
-                Text("${picked.job} ${picked.vehicle}", fontSize = 17.sp, color = Color(0xFF4A5468))
-                Text(
-                    "“${picked.hello}”",
-                    fontSize = 15.sp,
-                    color = MapInk,
-                    modifier = Modifier.background(Paper, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
-                )
-            }
-        }
-
-        // Every pup, three to a row; the last row is centred.
-        Crew.all.chunked(3).forEach { row ->
+            // The picked pup, big, with its job and hello line.
             Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                Modifier
+                    .fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(28.dp))
+                    .border(2.dp, PaperEdge, RoundedCornerShape(28.dp))
+                    .clickable { viewModel.previewPup(picked) }
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                row.forEach { pup -> PupCard(pup, pup == picked, Modifier.weight(1f, fill = false)) { viewModel.previewPup(pup) } }
+                PupFace(picked, 124.dp, Modifier.scale(bounce()))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(picked.name, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MapInk)
+                    Text("${picked.job} ${picked.vehicle}", fontSize = 17.sp, color = Color(0xFF4A5468))
+                    Text(
+                        "“${picked.hello}”",
+                        fontSize = 15.sp,
+                        color = MapInk,
+                        modifier = Modifier.background(Paper, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+
+            // Every pup, three to a row; the last row is centred.
+            Crew.all.chunked(3).forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                ) {
+                    row.forEach { pup -> PupCard(pup, pup == picked, Modifier.weight(1f, fill = false)) { viewModel.previewPup(pup) } }
+                }
             }
         }
-
-        Spacer(Modifier.weight(1f))
         Button(
             onClick = viewModel::confirmPup,
             modifier = Modifier.fillMaxWidth().height(84.dp),
