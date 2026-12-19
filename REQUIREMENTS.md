@@ -8,7 +8,7 @@ holds the security health check.
 Status values: `Done` (on `main`), `Pending` (written, not on `main` yet), `Planned` (agreed,
 not built), `Removed`.
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-19.
 
 ---
 
@@ -106,6 +106,21 @@ Mockups: the "KinderRead new games mockups" canvas.
 | G-11 | **More fun to learn** (Claude's picks, OK'd by the person): tell the time (o'clock and half past), feelings (how does the friend feel?), opposites, rhyming words, first sounds (uses the letter-sound clips), what happens next (egg, chick, hen), odd one out, animal homes, weather (what to take), seasons, and left and right. Days of the week are left out because they need reading. | Pending |
 | G-12 | Pup house treats continue past 80 stars: kite (110), paint set (140), rocket (170), castle (200), rainbow (230). The town has 258 stars in all. | Pending |
 | G-13 | On a short phone the map of an 8-stop neighbourhood still shows every place without overlapping (buildings shrink to fit). | Pending |
+
+## 2e. Picnic Meadow: surprise stages (draft 2026-12-19, waiting on the person's OK)
+
+Asked for by the person on 2026-12-19: more stages that come up at random, a "find the missing
+animal" game with the answer pictures below, and questions about good food habits. Placement
+picked by the person: a new neighbourhood. Mockups: the "New stages: hiding animal and good food
+habits" canvas. Not frozen until the person OKs the mockups.
+
+| Id | Requirement | Status |
+|----|-------------|--------|
+| P-1 | **Picnic Meadow**, a twelfth neighbourhood, opens after Castle: 7 places (Picnic blanket, Hay barn, Berry patch, Frog pond, Veggie garden, Little kitchen, Petting farm) and a Picnic party bonus, so the town grows from 86 to 94 stops (`town-87` to `town-94`). Places `town-1` to `town-86`, their games and saved stars do not change. | Planned |
+| P-2 | **Surprise stages**: each Picnic Meadow place picks its question game at random every time it opens, never the same one twice in a row. The pool is "Who is hiding?" and "Good food habits" (each twice as likely as the others) plus earlier favourites: counting, rhymes, colours, shapes, opposites, animal homes, patterns and adding within 10. Each stage is 3 questions; stars as T-9. | Planned |
+| P-3 | **Who is hiding?** The child sees friends in a meadow (3 in the first question, then 4, then 5) and the pup says each name. When the child taps "I remember!", a bush covers one friend and the pup asks who is hiding. Three animal pictures below: the hidden one and two that were never in the meadow. No timer; "Peek again" shows the friends again at any time. Right: the friend pops out of the bush. Wrong: "That friend wasn't in the meadow. Try again!" | Planned |
+| P-4 | **Good food habits**: the pup asks, the child taps 1 of 3 pictures. Questions: which is an everyday food, a fruit, a vegetable, a good breakfast, a good drink when thirsty (water), what we do before we eat (wash hands), after sweets (brush teeth), and what is missing from a healthy plate. Treats are called "sometimes foods", never "bad"; a wrong tap explains kindly, e.g. "A lollipop is a sometimes food. Let's find an everyday food!" | Planned |
+| P-5 | Pup house gains one more treat, a picnic basket at 260 stars. The town has 282 stars in all. | Planned |
 
 ## 2c. Sounds and music (agreed 2026-12-13 from the listening page)
 
@@ -206,5 +221,6 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-13 | Town map adventure frozen with the person from mockups (T-1 to T-12): pick a pup, travel a town of 5 neighbourhoods and 30 places, bonus party at the end of each. Replaces the level map (L-1 to L-8 removed), which never reached `main`. Opens at the picker the first time (H-9), stars per place (B-7), all pups home (B-8), treats rescaled (B-4), picked pup stored (S-5). |
 | 2026-12-13 | Sounds and music picked by the person on a listening page (SND-1 to SND-5, C-7): bubble pop, xylophone success tune, their own soft marimba track that dips under speech, 10 or 20 balloons that don't come back, and a grown-up music switch (S-5 now includes it). |
 | 2026-12-15 | Bigger town frozen with the person (G-1 to G-13): 7 new neighbourhoods after Seaside with math (to 99 and times tables to 9 x 9), sight words, sentences, colours, shapes and more kindergarten topics. B-7 now covers 86 places. |
+| 2026-12-19 | Draft P-1 to P-5 (Picnic Meadow surprise stages: "Who is hiding?" and good food habits), waiting on the person's OK of the mockups. |
 | 2026-12-15 | Pup picker fix (T-1): "Let's go!" was hidden below the pups on smaller phones. It is now pinned at the bottom and the pups scroll above it. |
 | 2026-12-13 | Level map (L-1 to L-8) replaces story mode (ST-1 to ST-5, H-6, H-7 removed): 60 levels with random games that get harder, a bonus round every 5 levels (balloons, counting, adding, catching letters), a new pup every 10 levels. Hint now gives 1 star (M-9). Stars saved per level (B-5, S-5), treats rescaled (B-4). Family build uses the show pup names, in `game/Crew.kt` only, with our own drawn faces (C-5, C-6); S-10 swaps them back before any release. |
