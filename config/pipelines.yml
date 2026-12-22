@@ -1,0 +1,22 @@
+# Settings for every KinderRead pipeline. Change a pipeline's behaviour here, not in
+# .github/workflows. The file is checked first on every run: a misspelled setting or a wrong
+# value stops the run and names the line. Allowed values live in tools/pipeline/settings.py.
+#
+# Each build phase adds its own section, so every setting you see here really does something.
+# These can't be turned off here, because CLAUDE.md makes them hard rules: unit tests, no
+# permissions, no network, ads or analytics code, no secrets in the repo, and no show names in a
+# public build.
+
+toolchain:
+  java: 17                 # 17 | 21
+  runner: ubuntu-24.04     # ubuntu-24.04 | ubuntu-latest
+
+check:
+  lint: warn               # off | warn | block: Android's own code checker
+  docs_updated: warn       # off | warn | block: app code changed but no .md file did
+  max_apk_mb: 25           # 1 to 200: the build fails if the APK is bigger
+  keep_apk_days: 14        # 1 to 90: how long GitHub keeps the APK from each run
+
+# family: show names are allowed, but only in game/Crew.kt (REQUIREMENTS S-10).
+# own_crew: show names are allowed nowhere.
+characters: family         # family | own_crew

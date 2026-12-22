@@ -55,6 +55,13 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 The APK is written to `app\build\outputs\apk\debug\app-debug.apk`. Copy it to the phone and
 open it to install, or run `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
 
+## Pipelines
+
+Every push to GitHub is checked, tested and built automatically. Results are on the repo's
+**Actions** tab. To change how the pipelines behave, edit
+[config/pipelines.yml](config/pipelines.yml); each setting is explained there. The design and
+later phases are in [docs/specs/2026-12-22-pipelines-design.md](docs/specs/2026-12-22-pipelines-design.md).
+
 ## Add words
 
 Edit `app/src/main/java/app/kinderread/data/Decks.kt`:

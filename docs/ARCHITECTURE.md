@@ -5,7 +5,8 @@ It is also a **health check**: every diagram and rule below states something tha
 true of the code. The [checklist](#7-health-check-checklist) at the end says how to verify each one.
 If a change makes any of it untrue, update this file in the same commit (see `CLAUDE.md`).
 
-Last verified against `main`: 2026-12-13 (story mode and cleaner letter sounds merged).
+Last verified against `main`: 2026-12-13 (story mode and cleaner letter sounds merged). Sections 6 and 7
+verified 2026-12-22 (Check pipeline).
 
 ---
 
@@ -291,7 +292,7 @@ flowchart LR
 | H3 | Release build has `isMinifyEnabled = false` and no signing config; only debug APKs exist. Needed before a store release. | Open, blocks release |
 | H4 | The "install voice" button opens system Settings without a parental gate. Play Families prefers a grown-up check before leaving the app. | Open |
 | H5 | `releases/KinderRead-games.apk` is a debug-signed APK committed to the repo (force-added past `.gitignore`). Fine for family testing; never ship it as a release. | Accepted |
-| H6 | No Gradle dependency verification (`gradle/verification-metadata.xml`) and no wrapper checksum check. Versions are pinned in `libs.versions.toml`, but downloaded artifacts aren't hash-checked. | Open |
+| H6 | No Gradle dependency verification (`gradle/verification-metadata.xml`). The Check pipeline confirms the Gradle wrapper is genuine, but the Gradle download has no checksum. Versions are pinned in `libs.versions.toml`, but downloaded artifacts aren't hash-checked. | Open |
 
 ### 5.5 Threat model (STRIDE)
 
@@ -305,6 +306,7 @@ component, an intent out of the app, or bundled third-party content.
 | **R**epudiation | n/a | None: no accounts or transactions | n/a |
 | **I**nformation disclosure | Backups, logs, TTS engine | Low: no personal data exists | No child data stored or logged; H1 tracks backup |
 | **D**enial of service | Speech engine missing or slow; malformed deck data | Medium for UX | `NEEDS_VOICE_DATA` banner, clip fallback to text, `require` checks in `CardFactory` with unit tests |
+| **T**ampering (pipeline) | A hijacked build action, or a stranger's pull request | Low: no secrets or write access yet | Actions pinned to exact commits, read-only token, pull requests get checks only |
 | **E**levation of privilege | Exported components, intents | Low: only the launcher activity is exported; no permissions | Keep it that way (health check 1) |
 
 
@@ -312,19 +314,38 @@ component, an intent out of the app, or bundled third-party content.
 
 ## 6. Build, test and delivery
 
+Pipelines are GitHub Actions, steered by `config/pipelines.yml`. Design and later phases:
+`docs/specs/2026-12-22-pipelines-design.md`. Today phase 1 (Check) exists; signing and delivery are
+still done by hand on the PC.
+
 ```mermaid
 flowchart LR
-    dev[Claude edits code + docs<br/>cloud session, on a claude/ branch] --> push[Push branch to GitHub]
-    push --> pc[Person's PC pulls the branch]
-    pc --> gradle["gradlew testDebugUnitTest assembleDebug<br/>(cloud can't reach dl.google.com)"]
-    gradle -->|tests pass| apk[app-debug.apk]
-    apk --> chat[APK attached in the project chat]
-    chat --> phone[Person installs on a real phone and tests]
+    dev[Claude edits code + docs<br/>on a claude/ branch] --> push[Push to GitHub]
+    cfg[(config/pipelines.yml)] -.-> check
+    push --> check["Check pipeline<br/>settings, health check, unit tests,<br/>lint, build, APK inspection"]
+    check -->|fails| dev
+    check -->|passes| pc["PC builds the signed APK<br/>(phase 2 replaces this)"]
+    pc --> chat[APK attached in the project chat]
+    chat --> phone[Person tests on a real phone]
     phone -->|person approves| main[Push to main]
+    main --> check
 ```
 
+| Piece | Job |
+|-------|-----|
+| `.github/workflows/check.yml` | Says when the checks run and in what order. Read-only token, no secrets. |
+| `config/pipelines.yml` | Every setting, with its allowed values. |
+| `tools/pipeline/settings.py` | Validates the settings; a mistake stops the run and names the line. |
+| `tools/pipeline/health.py` | Health checks 1 to 7 and 11 below, plus a scan for secrets. |
+| `tools/pipeline/docs_check.py` | Notices app changes without a docs change. |
+| `tools/pipeline/inspect_apk.py` | Reads the finished APK: package, permissions, size. |
+
+The APK from a Check run is signed with a throwaway key, so it won't install over the app on the
+phone. It isn't kept on GitHub when the repo is public and the app uses show names.
+
 Unit tests (JUnit, JVM only) live in `app/src/test`: 54 tests covering card building, decks,
-phonics clip mapping, mission rounds, fix-it rounds and hints, stories and trace grading.
+phonics clip mapping, mission rounds, fix-it rounds and hints, stories and trace grading. The
+pipeline's own tests are in `tools/pipeline/tests`.
 
 ---
 
@@ -332,6 +353,10 @@ phonics clip mapping, mission rounds, fix-it rounds and hints, stories and trace
 
 Run these before merging any change. Each line should stay true; if one is intentionally
 changed, update the matching section above and `REQUIREMENTS.md` in the same commit.
+
+The Check pipeline runs 1 to 8 and 11 on every push. To run the code checks yourself:
+`pip install -r tools/pipeline/requirements.txt`, then `python tools/pipeline/health.py`. The rules
+live in that script; the commands below show what each one looks for.
 
 Commands run from the repo root (Git Bash, WSL or Linux shell).
 
@@ -364,7 +389,7 @@ Commands run from the repo root (Git Bash, WSL or Linux shell).
    ```sh
    grep -rlE "^import android" app/src/main/java/app/kinderread/data app/src/main/java/app/kinderread/game
    ```
-8. **Unit tests pass** on the PC (54 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
+8. **Unit tests pass** in the Check pipeline (54 today, including `PhonicsClipsTest`, which keeps clip keys in sync).
    ```powershell
    .\gradlew.bat testDebugUnitTest
    ```

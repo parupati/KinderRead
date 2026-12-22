@@ -118,7 +118,21 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | Q-2 | Each change is tested by the person on a real phone using a debug APK delivered in the project chat. | Done |
 | Q-3 | `REQUIREMENTS.md` and `docs/ARCHITECTURE.md` are updated in the same commit as the code change. | Done |
 | Q-4 | New features go spec, design, plan, build, with the person's approval of the design before building. | Done (process) |
-| Q-5 | All building, testing and delivery runs through pipelines in the repo, with configurable settings (inputs or repository variables), no hand-run steps once a pipeline exists. | Planned |
+| Q-5 | All building, testing and delivery runs through pipelines in the repo, with configurable settings (`config/pipelines.yml`), no hand-run steps once a pipeline exists. | Checks, tests and builds: Done. Delivery: Planned (PL-4, PL-5). |
+
+## 9. Pipelines (design: `docs/specs/2026-12-22-pipelines-design.md`)
+
+| Id | Requirement | Status |
+|----|-------------|--------|
+| PL-1 | Every push is checked by a pipeline: health check, unit tests, build and APK inspection. | Done |
+| PL-2 | All pipeline behaviour is set in `config/pipelines.yml`, which is validated on every run. | Done |
+| PL-3 | The hard privacy checks cannot be switched off by a setting. | Done |
+| PL-4 | A work branch with app changes produces a signed APK that installs over the current app and keeps the stars. | Planned |
+| PL-5 | A push to `main` that passes every check produces a numbered family release; one that fails produces nothing. | Planned |
+| PL-6 | The signing key exists only as a GitHub secret and an offline backup. | Planned |
+| PL-7 | Builds with show names are never published from a public repo or to a store. | Done for Check builds, Planned for releases |
+| PL-8 | Library updates are proposed monthly and never merged automatically. | Planned |
+| PL-9 | Letter-sound clips are rebuilt on demand and only swapped in after the person has heard them. | Planned |
 
 ---
 
@@ -132,3 +146,4 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-12 | Cleaner letter sounds: replaced the robotic, non-commercial MBROLA clips with CC0 and Apache-2.0/MIT recordings, trimmed and loudness-matched by a new build script. Added R-12 (first written as R-8, renumbered on merge); S-7 is Done. |
 | 2026-12-13 | Merged story mode and the cleaner letter sounds into `main`; their rows are now Done. |
 | 2026-12-22 | CLAUDE.md now carries the project working rules (spec, design, plan, build; one list of questions; docs reusable without the chat) and the pipeline rule. Added Q-4 and Q-5. |
+| 2026-12-22 | Pipelines approved (PL-1 to PL-9). Phase 1 built: every push is checked and built by GitHub Actions, steered by `config/pipelines.yml`. |

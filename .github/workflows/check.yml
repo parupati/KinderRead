@@ -1,0 +1,126 @@
+# Checks every push: settings, health check, unit tests, lint, build and APK inspection.
+# Behaviour is set in config/pipelines.yml. Design: docs/specs/2026-12-22-pipelines-design.md
+name: Check
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+# Read-only: nothing here can change the repo. No secrets are used.
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  settings:
+    name: Read settings
+    # A pull request from this repo was already checked by its push.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      runner: ${{ steps.read.outputs.toolchain_runner }}
+      java: ${{ steps.read.outputs.toolchain_java }}
+      lint: ${{ steps.read.outputs.check_lint }}
+      docs_updated: ${{ steps.read.outputs.check_docs_updated }}
+      max_apk_mb: ${{ steps.read.outputs.check_max_apk_mb }}
+      keep_apk_days: ${{ steps.read.outputs.check_keep_apk_days }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pip install --quiet --break-system-packages -r tools/pipeline/requirements.txt
+      - id: read
+        run: python3 tools/pipeline/settings.py --github
+
+  check:
+    name: Check and build
+    needs: settings
+    runs-on: ${{ needs.settings.outputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - run: pip install --quiet --break-system-packages -r tools/pipeline/requirements.txt
+
+      - name: Pipeline's own tests
+        run: python3 -m unittest discover -s tools/pipeline/tests
+
+      - name: Health check
+        run: python3 tools/pipeline/health.py
+
+      - name: Docs updated with the app
+        env:
+          LEVEL: ${{ needs.settings.outputs.docs_updated }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # On main, look at what this push added. Elsewhere, at everything since main.
+          if [ "$GITHUB_REF" = refs/heads/main ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base=$BEFORE
+          else
+            base=$(git merge-base origin/main HEAD)
+          fi
+          python3 tools/pipeline/docs_check.py "$base" "$LEVEL"
+
+      - name: Gradle wrapper is genuine
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ needs.settings.outputs.java }}
+          cache: gradle
+
+      - name: Unit tests
+        run: bash ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Android lint
+        if: needs.settings.outputs.lint != 'off'
+        continue-on-error: ${{ needs.settings.outputs.lint != 'block' }}
+        run: bash ./gradlew --no-daemon lintDebug
+
+      - name: Build the APK
+        run: bash ./gradlew --no-daemon assembleDebug
+
+      - name: Inspect the APK
+        env:
+          MAX_MB: ${{ needs.settings.outputs.max_apk_mb }}
+        run: python3 tools/pipeline/inspect_apk.py app/build/outputs/apk/debug/app-debug.apk "$MAX_MB"
+
+      # In a public repo anyone signed in can download a run's files, so show names stay out (S-10).
+      - name: May this APK be kept on GitHub?
+        id: keep
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$PRIVATE" = true ] || python3 tools/pipeline/health.py --show-names; then
+            echo "apk=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::APK not kept: this repo is public and the app uses show names."
+          fi
+
+      # Signed with a throwaway key, so it won't install over the app on the phone. Phase 2 signs it.
+      - name: Keep the APK
+        if: steps.keep.outputs.apk == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: KinderRead-check-build
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: ${{ needs.settings.outputs.keep_apk_days }}
+          if-no-files-found: error
+
+      - name: Keep test and lint reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: app/build/reports/
+          retention-days: 7
+          if-no-files-found: ignore
