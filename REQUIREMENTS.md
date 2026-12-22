@@ -8,7 +8,7 @@ holds the security health check.
 Status values: `Done` (on `main`), `Pending` (written, not on `main` yet), `Planned` (agreed,
 not built), `Removed`.
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-22.
 
 ---
 
@@ -117,6 +117,8 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | Q-1 | Game and content logic is plain Kotlin with JVM unit tests (54 today). Tests pass before any push to `main`. | Done |
 | Q-2 | Each change is tested by the person on a real phone using a debug APK delivered in the project chat. | Done |
 | Q-3 | `REQUIREMENTS.md` and `docs/ARCHITECTURE.md` are updated in the same commit as the code change. | Done |
+| Q-4 | New features go spec, design, plan, build, with the person's approval of the design before building. | Done (process) |
+| Q-5 | All building, testing and delivery runs through pipelines in the repo, with configurable settings (inputs or repository variables), no hand-run steps once a pipeline exists. | Planned |
 
 ---
 
@@ -129,3 +131,4 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-12 | CLAUDE.md now carries the senior designer and security-first rules, adapted to an offline kids app. Added S-9 (supply chain), a STRIDE threat model and health checks 10 and 11 in the architecture doc. |
 | 2026-12-12 | Cleaner letter sounds: replaced the robotic, non-commercial MBROLA clips with CC0 and Apache-2.0/MIT recordings, trimmed and loudness-matched by a new build script. Added R-12 (first written as R-8, renumbered on merge); S-7 is Done. |
 | 2026-12-13 | Merged story mode and the cleaner letter sounds into `main`; their rows are now Done. |
+| 2026-12-22 | CLAUDE.md now carries the project working rules (spec, design, plan, build; one list of questions; docs reusable without the chat) and the pipeline rule. Added Q-4 and Q-5. |

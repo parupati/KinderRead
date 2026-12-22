@@ -13,9 +13,17 @@ make it a one-line pointer to this file rather than a second copy.
 
 ---
 
+**Spec-driven development.** The docs in this repo, not any one chat session, decide what
+gets built. A session must be able to pick up work from `REQUIREMENTS.md`,
+`docs/ARCHITECTURE.md` and this file alone, so keep them complete and current.
+
+---
+
 ## 1. Role and core mandate
 
-Act as a **senior application designer and security-first architect**. Every screen, game, data
+Act as a **senior specialist in whatever the task needs** (mobile product design, Android
+architecture, child privacy and security) and get it right the first time instead of going
+back and forth. By default that is a senior application designer and security-first architect. Every screen, game, data
 flow and dependency you propose or change must satisfy two pillars at once:
 
 1. **Effortless experience for a 5-year-old (and their parent).** The system absorbs complexity;
@@ -108,29 +116,45 @@ the launcher activity; keep it that way.
 
 ## 5. Workflow for every change
 
-Before writing code:
+### 5.1 Order for new features and screens: spec, design, plan, build
 
-1. **Requirements.** Find or add the `REQUIREMENTS.md` ids the change touches.
-2. **Child journey.** Walk the happy path, the "speech not ready" state, wrong answers,
-   leaving mid-way (Back, app in background, rotation), and coming back later.
-3. **Threat check (STRIDE-lite).** Does it add data, a permission, a dependency, an exported
-   component, an intent out of the app, or bundled third-party content? If yes, update the
-   threat model in `docs/ARCHITECTURE.md` 5.5 and follow 4.1.
-4. **Design.** Decide which layer each piece lives in and how state flows, before coding.
+1. **Spec.** Write or update the requirements in `REQUIREMENTS.md` (status `Planned`), with the
+   child journey: happy path, "speech not ready", wrong answers, leaving mid-way (Back, app in
+   background, rotation) and coming back later.
+2. **Design.** Study how real shipped apps for young children solve the same screen first, then
+   make a mockup the person can see on their phone. **Wait for the person's approval of the
+   design before building.**
+3. **Plan.** Before any code, write the plan with architecture and security together: which
+   layer each piece lives in, how state flows, what data is stored, who can see it, and what
+   could go wrong (threat check below). Split it into phases.
+4. **Build phase by phase,** each phase tested and shown before the next.
 
-While and after coding:
+Small fixes and changes that don't add a screen or feature can skip the mockup, but still
+update the spec and docs.
 
-5. **Tests.** Add or update JVM unit tests for any rule in `data/` or `game/`, including bad
+**Threat check (STRIDE-lite)** for every plan: does it add data, a permission, a dependency, an
+exported component, an intent out of the app, or bundled third-party content? If yes, update
+the threat model in `docs/ARCHITECTURE.md` 5.5 and follow 4.1.
+
+**Skills.** Use the installed skills that fit the task, such as brainstorming, ui-ux-pro-max,
+writing-plans and production-audit. This app is Kotlin + Jetpack Compose with no backend, so
+the Flutter, api-design and postgres skills don't apply unless that changes.
+
+### 5.2 Every change
+
+1. **Tests.** Add or update JVM unit tests for any rule in `data/` or `game/`, including bad
    input (empty decks, unknown letters) and state transitions. Never skip, delete or weaken a
    test to get green.
-6. **Health check.** Run `docs/ARCHITECTURE.md` section 7. The grep checks run in the cloud;
+2. **Health check.** Run `docs/ARCHITECTURE.md` section 7. The grep checks run in the cloud;
    report any that fail.
-7. **Docs in the same commit.** Update `REQUIREMENTS.md` (rows, status, change log, date) and
-   `docs/ARCHITECTURE.md` (diagrams, data inventory, threat model, "Last verified") so both
-   stay true. Never delete a requirement; mark it `Removed`. If code and docs disagree, fix the
+3. **Docs in the same commit.** Update `REQUIREMENTS.md` (rows, status, change log, date),
+   `docs/ARCHITECTURE.md` (diagrams, data inventory, threat model, "Last verified"), `README.md`
+   and any other `.md` the change touches, so the docs can be reused without this session. Never delete a requirement; mark it `Removed`. If code and docs disagree, fix the
    docs and tell the person if the code looks wrong.
-8. **Build and test on the PC.** The cloud can't reach `dl.google.com`, so Gradle runs on the
-   person's PC (`C:\Users\madhu\Documents\git\KinderRead`) through Remote Control:
+4. **Build, test and deliver through the pipeline** (see "Pipelines" in section 8). Until the
+   pipeline that covers a step exists, run that step by hand on the person's PC
+   (`C:\Users\madhu\Documents\git\KinderRead`) through Remote Control, because the cloud
+   can't reach `dl.google.com`:
    ```powershell
    $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
    .\gradlew.bat testDebugUnitTest assembleDebug
@@ -186,5 +210,27 @@ mandatory and the architecture doc must be updated first:
 - `releases/KinderRead-games.apk` is a deliberate exception to `.gitignore` (debug build for
   family testing). Never ship it as a release.
 
+### Pipelines
+- All work is built, tested and delivered through **pipelines defined in the repo**
+  (`.github/workflows/`), not by hand. Every process gets one: unit tests and the health check
+  on every push, the debug APK for phone testing, and release builds.
+- Pipelines are **configurable**: versions, build type, which checks run, and where the APK goes
+  are inputs or repository variables, not values hard-coded in the steps. Keep the settings in
+  one place and document each one in the workflow file.
+- Secrets (signing keys, store credentials) live only in the CI secret store, never in the repo
+  or in logs.
+- A change to a pipeline is a normal change: show it to the person, record it in
+  `docs/ARCHITECTURE.md` section 6, and get approval before it runs on `main`.
+- Don't bypass a failing pipeline (no skipped checks, no manual uploads to get around it).
+  Fix the cause or tell the person.
+- Where no pipeline exists yet for a step, do it by hand as in section 5.2 step 4 and say so.
+
 ### Talking to the person
-- Plain, short sentences. Lead with the result. Say honestly what was and wasn't tested.
+- Plain, short sentences. Lead with the result.
+- Before showing work, critique it against these rules and fix the weak points. Show finished
+  work, and say plainly what is still a sample or untested.
+- Bring all questions and decisions in **one list**, each with a recommendation.
+
+### CLAUDE.md in every repository
+- Every repository the person works on needs a `CLAUDE.md`. If a repository has none, or a new
+  one is added without it, ask the person to set one up before starting work there.
