@@ -306,7 +306,8 @@ component, an intent out of the app, or bundled third-party content.
 | **R**epudiation | n/a | None: no accounts or transactions | n/a |
 | **I**nformation disclosure | Backups, logs, TTS engine | Low: no personal data exists | No child data stored or logged; H1 tracks backup |
 | **D**enial of service | Speech engine missing or slow; malformed deck data | Medium for UX | `NEEDS_VOICE_DATA` banner, clip fallback to text, `require` checks in `CardFactory` with unit tests |
-| **T**ampering (pipeline) | A hijacked build action, or a stranger's pull request | Low: no secrets or write access yet | Actions pinned to exact commits, read-only token, pull requests get checks only |
+| **T**ampering (pipeline) | A hijacked build action, or a stranger's pull request | Low | Actions pinned to exact commits, read-only token except in the publish job, pull requests get checks only |
+| **I**nformation disclosure (signing key) | The pipeline, or anyone who can push | Medium: someone with push access could change a workflow to read the key | Only the sign job gets the key, and it runs no Gradle, library or repo code. Only the person and Claude can push. Never used for a store release. |
 | **E**levation of privilege | Exported components, intents | Low: only the launcher activity is exported; no permissions | Keep it that way (health check 1) |
 
 
@@ -315,8 +316,10 @@ component, an intent out of the app, or bundled third-party content.
 ## 6. Build, test and delivery
 
 Pipelines are GitHub Actions, steered by `config/pipelines.yml`. Design and later phases:
-`docs/specs/2026-12-22-pipelines-design.md`. Today phase 1 (Check) exists; signing and delivery are
-still done by hand on the PC.
+`docs/specs/2026-12-22-pipelines-design.md`. Check and Phone build exist; numbered family releases
+come in phase 3.
+
+### 6.1 From a push to the phone
 
 ```mermaid
 flowchart LR
@@ -324,8 +327,10 @@ flowchart LR
     cfg[(config/pipelines.yml)] -.-> check
     push --> check["Check pipeline<br/>settings, health check, unit tests,<br/>lint, build, APK inspection"]
     check -->|fails| dev
-    check -->|passes| pc["PC builds the signed APK<br/>(phase 2 replaces this)"]
-    pc --> chat[APK attached in the project chat]
+    check -->|"passes, and a claude/ branch<br/>changed the app"| sign["Sign job<br/>has the key, runs no app code"]
+    key[(SIGNING_KEYSTORE<br/>GitHub secret)] -.-> sign
+    sign -->|signature matches| pub["Publish job<br/>one test build per branch"]
+    pub --> chat[APK attached in the project chat]
     chat --> phone[Person tests on a real phone]
     phone -->|person approves| main[Push to main]
     main --> check
@@ -334,6 +339,8 @@ flowchart LR
 | Piece | Job |
 |-------|-----|
 | `.github/workflows/check.yml` | Says when the checks run and in what order. Read-only token, no secrets. |
+| `.github/workflows/phone-build.yml` | Signs the APK Check built, compares its certificate, publishes it as a pre-release. |
+| `tools/pipeline/phone_plan.py` | Build number, version name, change list, and whether a phone build is wanted. |
 | `config/pipelines.yml` | Every setting, with its allowed values. |
 | `tools/pipeline/settings.py` | Validates the settings; a mistake stops the run and names the line. |
 | `tools/pipeline/health.py` | Health checks 1 to 7 and 11 below, plus a scan for secrets. |
@@ -342,6 +349,32 @@ flowchart LR
 
 The APK from a Check run is signed with a throwaway key, so it won't install over the app on the
 phone. It isn't kept on GitHub when the repo is public and the app uses show names.
+
+Build numbers are minutes since 2026-01-01, so any newer pipeline build installs over any older one,
+from any branch. A PC build has number 1 and won't install over a pipeline build.
+
+### 6.2 The signing key
+
+Android installs an update only when it has the same signature as the app on the phone; otherwise
+the app must be uninstalled, which wipes the stars. Family builds are signed with the debug key from
+the person's PC (`%USERPROFILE%\.android\debug.keystore`). Only the person handles that file.
+
+To add it to GitHub (once, or after replacing it):
+
+1. In PowerShell on the PC, copy the key as text:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | Set-Clipboard
+   ```
+2. On GitHub: Settings, Secrets and variables, Actions, New repository secret. Name it
+   `SIGNING_KEYSTORE` and paste.
+3. Keep a copy of `debug.keystore` somewhere safe off the PC.
+
+Debug keystores all share the password `android`, so the file itself is the secret. The pipeline
+stops if the certificate differs from `signing.certificate_sha256` in `config/pipelines.yml`. Without
+the secret, checks still run and the phone build is skipped with a warning. A store release needs its
+own key, never this one (H3).
+
+### 6.3 Tests
 
 Unit tests (JUnit, JVM only) live in `app/src/test`: 54 tests covering card building, decks,
 phonics clip mapping, mission rounds, fix-it rounds and hints, stories and trace grading. The

@@ -202,9 +202,10 @@ mandatory and the architecture doc must be updated first:
 ### Git, review and delivery
 - Work on the session's `claude/...` branch. Don't push to `main` until the person approves.
 - Show the person the change first. They test on a **real phone**, not an emulator.
-- After tests pass on the PC, build the debug APK and **attach it in the project chat** so the
-  person can download it on their phone. Getting a file off the PC can need an "Allow" click on
-  the laptop; say so plainly when it happens.
+- After the Check pipeline passes, take the signed APK from the branch's test build (GitHub
+  Releases, tag `phone-<branch>`) and **attach it in the project chat** so the person can download
+  it on their phone. Never hand over the APK from a Check run: it has a throwaway signature and
+  won't install over the app. Never ask for, read or copy the signing key.
 - Once the person approves, pushing straight to `main` is fine (no PR needed unless asked).
 - Commit messages say what changed for the child or parent, in plain words.
 - `releases/KinderRead-games.apk` is a deliberate exception to `.gitignore` (debug build for
@@ -215,8 +216,8 @@ mandatory and the architecture doc must be updated first:
   (`.github/workflows/`), not by hand. Every process gets one: unit tests and the health check
   on every push, the debug APK for phone testing, and release builds.
 - Pipelines are **configurable**: versions, build type, which checks run, and where the APK goes
-  are inputs or repository variables, not values hard-coded in the steps. Keep the settings in
-  one place and document each one in the workflow file.
+  are settings in `config/pipelines.yml`, not values hard-coded in the steps. Document each one
+  there and validate it in `tools/pipeline/settings.py`.
 - Secrets (signing keys, store credentials) live only in the CI secret store, never in the repo
   or in logs.
 - A change to a pipeline is a normal change: show it to the person, record it in

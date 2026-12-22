@@ -22,9 +22,9 @@ unless a job publishes; event values reach scripts through `env`, never pasted i
 ## Phase 2: Phone build
 
 - [ ] The person adds the signing key as GitHub secrets and keeps an offline backup
-- [ ] `version_name` setting; build number = minutes since 2026-01-01, so newer always installs over older
-- [ ] Separate signing job (`apksigner`, no repo build code); compare with the expected fingerprint
-- [ ] Publish one pre-release per branch; refuse in a public repo with show names; delete after `keep_days`
+- [x] `version_name` setting; build number = minutes since 2026-01-01, so newer always installs over older
+- [x] Separate signing job (`apksigner`, no repo build code); compare with the expected fingerprint
+- [x] Publish one pre-release per branch; refuse in a public repo with show names; delete after `keep_days`
 - [ ] Prove Claude can fetch the APK from GitHub and attach it in chat without the laptop
 - [ ] Done when it installs over the current app and the stars are still there
 

@@ -14,8 +14,9 @@ android {
         applicationId = "app.kinderread"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // The pipeline passes both. A build on the PC keeps these defaults.
+        versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("appVersionName").orNull ?: "1.1-pc"
     }
 
     buildTypes {

@@ -127,10 +127,10 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | PL-1 | Every push is checked by a pipeline: health check, unit tests, build and APK inspection. | Done |
 | PL-2 | All pipeline behaviour is set in `config/pipelines.yml`, which is validated on every run. | Done |
 | PL-3 | The hard privacy checks cannot be switched off by a setting. | Done |
-| PL-4 | A work branch with app changes produces a signed APK that installs over the current app and keeps the stars. | Planned |
+| PL-4 | A work branch with app changes produces a signed APK that installs over the current app and keeps the stars. | Pending (built; needs the key and a phone test) |
 | PL-5 | A push to `main` that passes every check produces a numbered family release; one that fails produces nothing. | Planned |
-| PL-6 | The signing key exists only as a GitHub secret and an offline backup. | Planned |
-| PL-7 | Builds with show names are never published from a public repo or to a store. | Done for Check builds, Planned for releases |
+| PL-6 | The signing key exists only on the person's PC, as a GitHub secret and as an offline backup. | Pending |
+| PL-7 | Builds with show names are never published from a public repo or to a store. | Done for Check builds, Pending for phone builds, Planned for releases |
 | PL-8 | Library updates are proposed monthly and never merged automatically. | Planned |
 | PL-9 | Letter-sound clips are rebuilt on demand and only swapped in after the person has heard them. | Planned |
 
@@ -147,3 +147,4 @@ screen, last 5 rounds, and end on a Complete screen with 1 to 3 stars and a badg
 | 2026-12-13 | Merged story mode and the cleaner letter sounds into `main`; their rows are now Done. |
 | 2026-12-22 | CLAUDE.md now carries the project working rules (spec, design, plan, build; one list of questions; docs reusable without the chat) and the pipeline rule. Added Q-4 and Q-5. |
 | 2026-12-22 | Pipelines approved (PL-1 to PL-9). Phase 1 built: every push is checked and built by GitHub Actions, steered by `config/pipelines.yml`. |
+| 2026-12-22 | Pipelines phase 2 built: a work branch that changes the app gets a signed test APK with a build number that always grows. Waiting for the signing key (PL-4, PL-6). |

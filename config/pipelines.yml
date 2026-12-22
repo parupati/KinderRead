@@ -7,6 +7,8 @@
 # permissions, no network, ads or analytics code, no secrets in the repo, and no show names in a
 # public build.
 
+version_name: "1.1"        # number.number: the version people see. The build number is automatic.
+
 toolchain:
   java: 17                 # 17 | 21
   runner: ubuntu-24.04     # ubuntu-24.04 | ubuntu-latest
@@ -16,6 +18,19 @@ check:
   docs_updated: warn       # off | warn | block: app code changed but no .md file did
   max_apk_mb: 25           # 1 to 200: the build fails if the APK is bigger
   keep_apk_days: 14        # 1 to 90: how long GitHub keeps the APK from each run
+
+# A signed test APK for the phone, published as a pre-release on GitHub. Each work branch has one,
+# and a newer build replaces it. The SIGNING_KEYSTORE secret must be set (docs/ARCHITECTURE.md 6.2).
+phone_build:
+  enabled: true            # true | false
+  branches: claude/**      # which branches get one (* and ** match anything)
+  when: app_changed        # app_changed: the branch's app differs from main | every_push | manual
+  keep_days: 30            # 1 to 365: older test builds are deleted when a new one is published
+
+# The certificate every APK must carry, or it won't install over the app already on the phone.
+# This is a public fingerprint, not a secret. Changing it means everyone must reinstall.
+signing:
+  certificate_sha256: 2cefce51b7cd87999c073d10e8ea39060fd1d0f6217aadc7f4a1d57bce65605a
 
 # family: show names are allowed, but only in game/Crew.kt (REQUIREMENTS S-10).
 # own_crew: show names are allowed nowhere.

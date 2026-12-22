@@ -1,4 +1,5 @@
 """Run from the repo root: python -m unittest discover -s tools/pipeline/tests"""
+import datetime
 import pathlib
 import sys
 import unittest
@@ -8,6 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import docs_check
 import health
 import inspect_apk
+import phone_plan
 import settings
 
 GOOD = pathlib.Path(__file__).resolve().parents[3].joinpath("config/pipelines.yml").read_text("utf-8")
@@ -36,6 +38,11 @@ class SettingsTest(unittest.TestCase):
         self.assert_error(GOOD.replace("java: 17", "java: 8"), "'toolchain.java' must be 17 or 21")
         self.assert_error(GOOD.replace("max_apk_mb: 25", "max_apk_mb: 0"), "from 1 to 200")
         self.assert_error(GOOD.replace("max_apk_mb: 25", "max_apk_mb: [1]"), "from 1 to 200")
+
+    def test_patterns(self):
+        self.assert_error(GOOD.replace('"1.1"', '"1.1; rm"'), "'version_name' must be text matching")
+        self.assert_error(GOOD.replace("claude/**", '"$(x)"'), "'phone_build.branches'")
+        self.assert_error(GOOD.replace("certificate_sha256: 2", "certificate_sha256: X"), "certificate_sha256")
 
     def test_missing_duplicate_empty_and_broken(self):
         self.assert_error("characters: family", "missing setting")
@@ -89,6 +96,40 @@ class DocsTest(unittest.TestCase):
         self.assertTrue(docs_check.docs_missing(["app/src/main/A.kt"]))
         self.assertFalse(docs_check.docs_missing(["app/src/main/A.kt", "REQUIREMENTS.md"]))
         self.assertFalse(docs_check.docs_missing(["tools/x.py"]))
+
+
+class PhonePlanTest(unittest.TestCase):
+    ON = settings.parse(GOOD)
+
+    def wanted(self, event="push", ref="refs/heads/claude/x-1", changed=("app/src/main/A.kt",), **over):
+        chosen = {**self.ON, **{f"phone_build.{k}": v for k, v in over.items()}}
+        return phone_plan.wanted(chosen, event, ref, list(changed))
+
+    def test_work_branch_with_app_changes(self):
+        self.assertTrue(self.wanted())
+        self.assertTrue(self.wanted(changed=["gradle/libs.versions.toml"]))
+        self.assertFalse(self.wanted(changed=["README.md", "app/src/test/T.kt"]))
+
+    def test_never_from_main_other_branches_or_strangers(self):
+        self.assertFalse(self.wanted(ref="refs/heads/main"))
+        self.assertFalse(self.wanted(ref="refs/heads/main", event="workflow_dispatch", branches="**"))
+        self.assertFalse(self.wanted(ref="refs/heads/other"))
+        self.assertFalse(self.wanted(event="pull_request"))
+
+    def test_settings(self):
+        self.assertFalse(self.wanted(enabled="false"))
+        self.assertTrue(self.wanted(when="every_push", changed=[]))
+        self.assertFalse(self.wanted(when="manual"))
+        self.assertTrue(self.wanted(when="manual", event="workflow_dispatch", changed=[]))
+
+    def test_build_number_always_grows(self):
+        at = lambda *a: phone_plan.version_code(datetime.datetime(*a, tzinfo=datetime.timezone.utc))
+        self.assertEqual(at(2026, 1, 1, 0, 1), 1)
+        self.assertGreater(at(2026, 12, 23, 0, 1), at(2026, 12, 23, 0, 0))
+        self.assertLess(at(2100, 1, 1), 2_100_000_000)
+
+    def test_tag(self):
+        self.assertEqual(phone_plan.tag("refs/heads/claude/story mode$1"), "phone-claude-story-mode-1")
 
 
 class ApkTest(unittest.TestCase):

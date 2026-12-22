@@ -58,7 +58,7 @@ open it to install, or run `adb install -r app\build\outputs\apk\debug\app-debug
 ## Pipelines
 
 Every push to GitHub is checked, tested and built automatically. Results are on the repo's
-**Actions** tab. To change how the pipelines behave, edit
+**Actions** tab. A work branch that changes the app also gets a signed test APK under **Releases**. To change how the pipelines behave, edit
 [config/pipelines.yml](config/pipelines.yml); each setting is explained there. The design and
 later phases are in [docs/specs/2026-12-22-pipelines-design.md](docs/specs/2026-12-22-pipelines-design.md).
 

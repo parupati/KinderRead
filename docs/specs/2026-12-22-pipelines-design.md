@@ -32,8 +32,8 @@ steered by one settings file. The person's PC stops being part of the process.
 ## Settings
 
 All adjustable behaviour is in `config/pipelines.yml`, documented there and validated on every run.
-Each phase adds its own section, so a setting never exists before it does something. Planned:
-`version_name`, `phone_build` (enabled, branches, when, keep_days), `family_release` (enabled, when,
+Each phase adds its own section, so a setting never exists before it does something. Still
+planned: `family_release` (enabled, when,
 keep_last), `upkeep`, `letter_sounds`.
 
 **Fixed on purpose**, with no setting to turn them off: unit tests; no permissions in the finished

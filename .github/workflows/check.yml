@@ -1,4 +1,5 @@
 # Checks every push: settings, health check, unit tests, lint, build and APK inspection.
+# When a work branch changes the app, phone-build.yml then signs that same APK and publishes it.
 # Behaviour is set in config/pipelines.yml. Design: docs/specs/2026-12-22-pipelines-design.md
 name: Check
 
@@ -6,6 +7,7 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  workflow_dispatch: # The "Run workflow" button: also makes a phone build from a work branch.
 
 # Read-only: nothing here can change the repo. No secrets are used.
 permissions:
@@ -19,7 +21,7 @@ jobs:
   settings:
     name: Read settings
     # A pull request from this repo was already checked by its push.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -29,6 +31,8 @@ jobs:
       docs_updated: ${{ steps.read.outputs.check_docs_updated }}
       max_apk_mb: ${{ steps.read.outputs.check_max_apk_mb }}
       keep_apk_days: ${{ steps.read.outputs.check_keep_apk_days }}
+      phone_keep_days: ${{ steps.read.outputs.phone_build_keep_days }}
+      certificate: ${{ steps.read.outputs.signing_certificate_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,6 +46,11 @@ jobs:
     needs: settings
     runs-on: ${{ needs.settings.outputs.runner }}
     timeout-minutes: 30
+    outputs:
+      # Only when the APK may be on GitHub at all (see "May this APK be kept").
+      phone: ${{ steps.keep.outputs.apk == 'true' && steps.plan.outputs.phone == 'true' }}
+      version_name: ${{ steps.plan.outputs.version_name }}
+      tag: ${{ steps.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,6 +87,10 @@ jobs:
           java-version: ${{ needs.settings.outputs.java }}
           cache: gradle
 
+      - name: Version, and is a phone build wanted?
+        id: plan
+        run: python3 tools/pipeline/phone_plan.py phone-build-notes.md
+
       - name: Unit tests
         run: bash ./gradlew --no-daemon testDebugUnitTest
 
@@ -87,7 +100,12 @@ jobs:
         run: bash ./gradlew --no-daemon lintDebug
 
       - name: Build the APK
-        run: bash ./gradlew --no-daemon assembleDebug
+        env:
+          VERSION_CODE: ${{ steps.plan.outputs.version_code }}
+          VERSION_NAME: ${{ steps.plan.outputs.version_name }}
+        run: |
+          bash ./gradlew --no-daemon assembleDebug \
+            -PappVersionCode="$VERSION_CODE" -PappVersionName="$VERSION_NAME"
 
       - name: Inspect the APK
         env:
@@ -106,13 +124,15 @@ jobs:
             echo "::warning::APK not kept: this repo is public and the app uses show names."
           fi
 
-      # Signed with a throwaway key, so it won't install over the app on the phone. Phase 2 signs it.
+      # Signed with a throwaway key, so it won't install over the app on the phone.
       - name: Keep the APK
         if: steps.keep.outputs.apk == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: KinderRead-check-build
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            phone-build-notes.md
           retention-days: ${{ needs.settings.outputs.keep_apk_days }}
           if-no-files-found: error
 
@@ -124,3 +144,18 @@ jobs:
           path: app/build/reports/
           retention-days: 7
           if-no-files-found: ignore
+
+  phone-build:
+    name: Phone build
+    needs: [settings, check]
+    if: needs.check.outputs.phone == 'true'
+    permissions:
+      contents: write # The publish job inside needs it; the signing job drops it.
+    uses: ./.github/workflows/phone-build.yml
+    with:
+      version_name: ${{ needs.check.outputs.version_name }}
+      tag: ${{ needs.check.outputs.tag }}
+      certificate: ${{ needs.settings.outputs.certificate }}
+      keep_days: ${{ needs.settings.outputs.phone_keep_days }}
+    secrets:
+      SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}

@@ -8,21 +8,30 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import sys
 
 import yaml
 
 SETTINGS_FILE = pathlib.Path("config/pipelines.yml")
 LEVELS = ("off", "warn", "block")
+SWITCH = ("true", "false")
 
-# Every setting and what it may be: a tuple of allowed values, or a range of whole numbers.
+# Every setting and what it may be: a tuple of allowed values, a range of whole numbers, or a
+# pattern the whole value must match.
 SCHEMA = {
+    "version_name": re.compile(r"[0-9]{1,4}\.[0-9]{1,4}"),
     "toolchain.java": (17, 21),
     "toolchain.runner": ("ubuntu-24.04", "ubuntu-latest"),
     "check.lint": LEVELS,
     "check.docs_updated": LEVELS,
     "check.max_apk_mb": range(1, 201),
     "check.keep_apk_days": range(1, 91),
+    "phone_build.enabled": SWITCH,
+    "phone_build.branches": re.compile(r"[A-Za-z0-9._/*-]+"),
+    "phone_build.when": ("app_changed", "every_push", "manual"),
+    "phone_build.keep_days": range(1, 366),
+    "signing.certificate_sha256": re.compile(r"[0-9a-f]{64}"),
     "characters": ("family", "own_crew"),
 }
 
@@ -47,6 +56,8 @@ def _flatten(node: yaml.Node, prefix: str = ""):
 
 
 def _describe(allowed) -> str:
+    if isinstance(allowed, re.Pattern):
+        return f"text matching {allowed.pattern}"
     if isinstance(allowed, range):
         return f"a whole number from {allowed.start} to {allowed.stop - 1}"
     return " or ".join(str(v) for v in allowed)
@@ -69,7 +80,10 @@ def parse(text: str) -> dict[str, str | int]:
         allowed = SCHEMA[name]
         # Compare the text as written: YAML would turn a bare `off` into False.
         written = node.value if isinstance(node, yaml.ScalarNode) else None
-        match = next((v for v in allowed if str(v) == written), None)
+        if isinstance(allowed, re.Pattern):
+            match = written if written is not None and allowed.fullmatch(written) else None
+        else:
+            match = next((v for v in allowed if str(v) == written), None)
         if match is None:
             raise SettingsError(f"line {line}: '{name}' must be {_describe(allowed)}")
         settings[name] = match
